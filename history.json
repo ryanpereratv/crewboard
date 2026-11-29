@@ -1,6 +1,6 @@
 {
  "since": "2026-10-21T16:31:02.999879+00:00",
- "checked": "2026-11-28T16:07:50.555052+00:00",
+ "checked": "2026-11-29T07:44:25.250168+00:00",
  "positions": {
   "Q4|Batman '66|ORYAN": [
    2,
@@ -53,6 +53,10 @@
   "Q4|Teenage Mutant Ninja Turtles|ORYAN": [
    2,
    19270250
+  ],
+  "Q4|Venom|ORYAN": [
+   2,
+   882767110
   ]
  },
  "events": [
@@ -194,6 +198,16 @@
    "rank": 5,
    "prev": null,
    "score": 417612830,
+   "kind": "new"
+  },
+  {
+   "at": "2026-11-29T07:44:25.250168+00:00",
+   "q": "Q4",
+   "t": "Venom",
+   "u": "ORYAN",
+   "rank": 2,
+   "prev": null,
+   "score": 882767110,
    "kind": "new"
   }
  ]
