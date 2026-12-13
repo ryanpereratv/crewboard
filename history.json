@@ -1,6 +1,6 @@
 {
  "since": "2026-10-21T16:31:02.999879+00:00",
- "checked": "2026-12-12T23:01:51.277778+00:00",
+ "checked": "2026-12-13T06:27:19.925368+00:00",
  "positions": {
   "Q4|Batman '66|ORYAN": [
    4,
@@ -13,6 +13,10 @@
   "Q4|Elvira's House of Horrors|MRPKM": [
    3,
    237926290
+  ],
+  "Q4|Foo Fighters|ORYAN": [
+   5,
+   282287240
   ],
   "Q4|Godzilla|MALINAV": [
    1,
@@ -204,6 +208,16 @@
    "rank": 2,
    "prev": null,
    "score": 882767110,
+   "kind": "new"
+  },
+  {
+   "at": "2026-12-13T06:27:19.925368+00:00",
+   "q": "Q4",
+   "t": "Foo Fighters",
+   "u": "ORYAN",
+   "rank": 5,
+   "prev": null,
+   "score": 282287240,
    "kind": "new"
   }
  ]
