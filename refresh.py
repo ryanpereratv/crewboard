@@ -3,7 +3,7 @@
 Usage: python3 refresh.py [output_path]
 Add a new quarter by adding its leaderboard code to QUARTERS.
 """
-import json, sys, urllib.request
+import json, sys, urllib.error, urllib.request
 from datetime import datetime, timezone
 
 API = "https://api.prd.sternpinball.io/api/v1/portal/leaderboards/?event_code={code}&event_state={state}"
@@ -17,9 +17,18 @@ CREW = ["ORYAN", "MRPKM", "YUNGLION666", "MALINAV"]
 
 
 def fetch(code, state):
-    with urllib.request.urlopen(API.format(code=code, state=state), timeout=30) as r:
-        j = json.load(r)
-    scores = (j.get("leaderboard") or {}).get("scores") or []
+    # Stern only answers "current" while a quarter is live. Once it ends (Q4 2026 ends Jan 1 at
+    # about 6 a.m. Eastern), the same code must be asked for as "past", so try both.
+    j, scores = {}, []
+    for st in (state, "past" if state == "current" else "current"):
+        try:
+            with urllib.request.urlopen(API.format(code=code, state=st), timeout=30) as r:
+                j = json.load(r)
+        except urllib.error.HTTPError as e:
+            j = {"message": f"HTTP {e.code}"}
+        scores = (j.get("leaderboard") or {}).get("scores") or []
+        if scores:
+            break
     if not scores:
         raise SystemExit(f"No scores for {code} ({state}): {j.get('message')}")
     return [(s["title_name"], s.get("username") or s.get("initials") or "?", s["score"]) for s in scores]
