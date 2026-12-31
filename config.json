@@ -5,7 +5,12 @@
     "city": "Jacksonville, FL",
     "timeZone": "America/New_York"
   },
-  "crew": ["ORYAN", "MRPKM", "YUNGLION666", "MALINAV"],
+  "crew": [
+    "ORYAN",
+    "MRPKM",
+    "YUNGLION666",
+    "MALINAV"
+  ],
   "seasons": {
     "2026": {
       "Q1": "gZZi-fmzpw-HYT",
@@ -20,5 +25,9 @@
       "Q4": null
     }
   },
-  "machineAliases": {}
+  "machineAliases": {},
+  "historyStart": {
+    "season": "2026",
+    "period": "Q4"
+  }
 }

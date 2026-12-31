@@ -41,4 +41,6 @@ When Stern publishes the next quarter for the location, open it on the Insider s
 
 Edit the `crew` list in `config.json`. Usernames match regardless of capitalization.
 
+`historyStart` in `config.json` (Q4 2026) is the first quarter shown in the Players page's quarter history. Every later quarter is added automatically, with its final top-5, top-10 and #1 counts.
+
 See `HANDOFF.md` for the release notes, recovery and rollback steps.

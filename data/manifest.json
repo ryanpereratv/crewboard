@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
- "generation": "20261231T133114Z",
- "observedAt": "2026-12-31T13:31:14.253253+00:00",
+ "generation": "20261231T211119Z",
+ "observedAt": "2026-12-31T21:11:19.487682+00:00",
  "localDay": "2026-12-31",
  "location": {
   "id": 15594,
@@ -109,6 +109,10 @@
  },
  "events": "data/events.json",
  "legacySince": "2026-10-21",
+ "historyStart": {
+  "season": "2026",
+  "period": "Q4"
+ },
  "trackingSince": "2026-12-31",
  "warnings": []
 }

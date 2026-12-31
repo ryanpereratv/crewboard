@@ -38,6 +38,7 @@ Screenshots are in `docs/screenshots/`.
 | Machine detail with cutoffs, crew gaps, quarter vs year ranks | Done |
 | Location leaderboard, expanded rows, crew shortcuts, how points work | Done |
 | Player profiles, head-to-head, scorecard image and sharing | Done |
+| Quarter history from Q4 2026 (top 5s, top 10s, #1s and the quarter winner, per crew member) | Done; adds each new quarter automatically |
 | Quarter awards that only need the closing state (MVP, The King, Crew Hero, The Specialist) and the year's GOAT | Done for Q1–Q3 2026; Q4 freezes after it closes |
 | Score and rank badges (King of Shad, Triple Crown, Billionaire, High Roller, Completionist, Clean Sweep) | Done; dated from the first nightly check that saw them |
 | Overnight changes, personal bests, passes, reclaim targets | Built; appear after the second nightly check |

@@ -921,6 +921,7 @@ def run(root: Path, fetch=http_fetch, now: datetime | None = None, log=print) ->
         "schemaVersion": SCHEMA, "generation": generation, "observedAt": now.isoformat(), "localDay": local_day,
         "location": cfg["location"], "crew": crew, "seasons": seasons_out, "latest": latest,
         "events": "data/events.json", "legacySince": "2026-10-21",
+        "historyStart": cfg.get("historyStart"),
         "trackingSince": min((s["trackingSince"] for s in tracking), default=None),
         "warnings": summary["warnings"],
     }

@@ -556,6 +556,7 @@
         el('div', {}, el('div', { class: 'name' }, p.name),
           el('div', { class: 'sub' }, `${p.pos ? `#${p.pos} at the location · ${L.plural(p.points, 'point')}` : 'Unranked'} · ${p.top5} top 5 · ${L.plural(p.ones, '#1', '#1s')}`)),
         el('span', { style: { color: 'var(--action)' } }, '›'))))));
+    parts.push(el('div', { class: 'section wide' }, sectionHead('Quarter history'), historySection(ctx, await quarterHistory())));
     const a = ctx.crew[0], b = ctx.crew[1];
     parts.push(el('div', { class: 'section' }, sectionHead('Head-to-head'),
       el('p', { class: 'meta' }, 'Compare two players on every machine where both have a listed score.'),
@@ -613,6 +614,54 @@
       el('span', { class: 'meta' }, w.rule));
   }
 
+  // Quarter history: every quarter from the crew's start (config historyStart), newest first.
+  async function quarterHistory() {
+    const start = S.manifest.historyStart || { season: S.manifest.seasons[0].id, period: 'Q1' };
+    const list = [];
+    for (const s of S.manifest.seasons.slice().sort((a, b) => a.id.localeCompare(b.id))) {
+      for (const p of s.periods) {
+        if (!p.file) continue;
+        if (s.id < start.season || (s.id === start.season && p.id < start.period)) continue;
+        list.push({ season: s.id, q: p.id, entry: p });
+      }
+    }
+    const crew = S.manifest.crew;
+    const out = await Promise.all(list.map(async x => {
+      const period = await optional(x.entry.file);
+      if (!period) return null;
+      const st = L.crewStandings(period, crew, L.pointsTable(period));
+      const top = Math.max(0, ...st.map(p => p.top5));
+      st.forEach(p => { p.winner = top > 0 && p.top5 === top; });
+      return Object.assign(x, { standings: st, final: x.entry.status === 'final' });
+    }));
+    return out.filter(Boolean).reverse();
+  }
+  function historyTable(ctx, h) {
+    const winWord = h.final ? 'Quarter winner' : 'Leading';
+    return el('div', { class: 'card', style: { display: 'grid', gap: '8px', padding: '14px 0 6px' } },
+      el('div', { class: 'section-h', style: { padding: '0 16px' } },
+        el('a', { href: href('players', null, { season: h.season, q: h.q }), style: { font: '700 22px/1 var(--f-head)', color: 'var(--text)', minHeight: '44px', display: 'inline-flex', alignItems: 'center' } }, `${h.q} ${h.season}`),
+        el('span', { class: 'tag', style: { color: h.final ? 'var(--muted)' : 'var(--select)' } }, h.final ? 'Final' : 'In progress')),
+      el('div', { class: 'scroll' }, el('table', { class: 'tbl' },
+        el('caption', { class: 'sr' }, `${h.q} ${h.season} crew results`),
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Player'), el('th', { scope: 'col', class: 'r' }, 'Top 5'),
+          el('th', { scope: 'col', class: 'r' }, 'Top 10'), el('th', { scope: 'col', class: 'r' }, '#1s'))),
+        el('tbody', {}, h.standings.map(p => el('tr', { class: p.winner ? 'crew' : null },
+          el('td', {}, el('a', { href: href('players', p.key, { season: h.season, q: h.q }) }, displayName(ctx, p.key)),
+            p.winner ? el('span', { class: 'crewtag', style: { color: 'var(--select)' } }, winWord) : null),
+          el('td', { class: 'r num' }, String(p.top5)), el('td', { class: 'r num' }, String(p.top10)), el('td', { class: 'r num' }, String(p.ones))))))));
+  }
+  function historySection(ctx, hist) {
+    if (!hist.length) return el('p', { class: 'card meta' }, 'Quarter history starts with the first quarter the crew tracked.');
+    const finals = hist.filter(h => h.final);
+    const wins = new Map();
+    for (const h of finals) for (const p of h.standings) if (p.winner) wins.set(p.key, (wins.get(p.key) || 0) + 1);
+    const start = hist[hist.length - 1];
+    return [el('p', { class: 'meta' }, `Every quarter since ${start.q} ${start.season}, newest first. Counts are each quarter's final standings; the current quarter updates nightly. The winner has the most top 5s; ties share it.`),
+      wins.size ? el('p', { class: 'meta' }, 'Quarters won: ', [...wins.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${displayName(ctx, k)} ${n}`).join(' · ')) : null,
+      el('div', { class: 'awards' }, hist.map(h => historyTable(ctx, h)))];
+  }
+
   function badgeIcon(id) {
     const g = { king: 'M4 17h16l-2-9-4 4-2-6-2 6-4-4z', triple_crown: 'M3 16h6l-1-5-2 2-1-3-1 3-2-2zM9 16h6l-1-6-2 2-1-3-1 3-2-2zM15 16h6l-1-5-2 2-1-3-1 3-2-2z',
       billionaire: 'M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6', high_roller: 'M4 6h16v12H4zM8 10h.01M16 14h.01M12 12h.01',
@@ -661,6 +710,20 @@
       tile(bestRank ? `#${bestRank[0]}` : '–', 'Best observed location rank', bestRank ? `On ${day(bestRank[1])}` : 'Needs nightly history'),
       tile(ps ? String(ps.uniqueTop5.length) : '–', 'Machines held since tracking', ps ? `Personal bests seen: ${improvements}` : 'Needs nightly history'));
     const parts = [head, el('div', { class: 'section wide' }, tiles)];
+    if (isCrew(k)) {
+      const hist = await quarterHistory();
+      parts.push(el('div', { class: 'section wide' }, sectionHead('Quarter history'), hist.length ? el('div', { class: 'list scroll' }, el('table', { class: 'tbl' },
+        el('caption', { class: 'sr' }, `${name} by quarter`),
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Quarter'), el('th', { scope: 'col', class: 'r' }, 'Top 5'),
+          el('th', { scope: 'col', class: 'r' }, 'Top 10'), el('th', { scope: 'col', class: 'r' }, '#1s'))),
+        el('tbody', {}, hist.map(h => { const p = h.standings.find(x => x.key === k) || { top5: 0, top10: 0, ones: 0 };
+          return el('tr', { class: p.winner ? 'crew' : null },
+            el('td', {}, el('a', { href: href('players', k, { season: h.season, q: h.q }) }, `${h.q} ${h.season}`),
+              el('span', { class: 'meta' }, h.final ? ' · Final' : ' · In progress'),
+              p.winner ? el('span', { class: 'crewtag', style: { color: 'var(--select)' } }, h.final ? 'Winner' : 'Leading') : null),
+            el('td', { class: 'r num' }, String(p.top5)), el('td', { class: 'r num' }, String(p.top10)), el('td', { class: 'r num' }, String(p.ones))); }))))
+        : el('p', { class: 'card meta' }, 'Quarter history starts with the first quarter the crew tracked.')));
+    }
     parts.push(el('div', { class: 'section wide' }, sectionHead('Progress'), progressChart(ctx, ser, k)));
     if (ach && ach.players && ach.players[k]) {
       const cat = ach.catalog || [];
