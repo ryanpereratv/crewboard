@@ -1,0 +1,114 @@
+{
+ "schemaVersion": 1,
+ "generation": "20261231T133114Z",
+ "observedAt": "2026-12-31T13:31:14.253253+00:00",
+ "localDay": "2026-12-31",
+ "location": {
+  "id": 15594,
+  "name": "Leaderboard Shad",
+  "city": "Jacksonville, FL",
+  "timeZone": "America/New_York"
+ },
+ "crew": [
+  "ORYAN",
+  "MRPKM",
+  "YUNGLION666",
+  "MALINAV"
+ ],
+ "seasons": [
+  {
+   "id": "2026",
+   "periods": [
+    {
+     "id": "Q1",
+     "status": "final",
+     "file": "data/2026/Q1.json",
+     "name": "LB Shad Q1 2026",
+     "start": "2026-01-01T17:00:00+00:00",
+     "stop": "2026-04-01T01:59:00+00:00",
+     "machines": 26,
+     "trends": "data/2026/trends-Q1.json"
+    },
+    {
+     "id": "Q2",
+     "status": "final",
+     "file": "data/2026/Q2.json",
+     "name": "LB Shad Q2 2026",
+     "start": "2026-04-01T15:00:00+00:00",
+     "stop": "2026-07-01T03:59:00+00:00",
+     "machines": 27,
+     "trends": "data/2026/trends-Q2.json"
+    },
+    {
+     "id": "Q3",
+     "status": "final",
+     "file": "data/2026/Q3.json",
+     "name": "Leaderboard Shad Q3 2026",
+     "start": "2026-07-01T15:00:00+00:00",
+     "stop": "2026-10-01T03:59:00+00:00",
+     "machines": 27,
+     "trends": "data/2026/trends-Q3.json"
+    },
+    {
+     "id": "Q4",
+     "status": "active",
+     "file": "data/2026/Q4.json",
+     "name": "Leaderboard Shad Q4 2026",
+     "start": "2026-10-01T01:01:00+00:00",
+     "stop": "2027-01-01T10:59:00+00:00",
+     "machines": 29,
+     "trends": "data/2026/trends-Q4.json"
+    }
+   ],
+   "year": {
+    "file": "data/2026/Y.json",
+    "status": "active"
+   },
+   "series": "data/2026/series.json",
+   "milestones": "data/2026/milestones.json",
+   "achievements": "data/2026/achievements.json",
+   "awards": "data/2026/awards.json"
+  },
+  {
+   "id": "2027",
+   "periods": [
+    {
+     "id": "Q1",
+     "status": "awaiting",
+     "file": null,
+     "note": "Waiting for Stern to publish this quarter's leaderboard."
+    },
+    {
+     "id": "Q2",
+     "status": "awaiting",
+     "file": null,
+     "note": "Waiting for Stern to publish this quarter's leaderboard."
+    },
+    {
+     "id": "Q3",
+     "status": "awaiting",
+     "file": null,
+     "note": "Waiting for Stern to publish this quarter's leaderboard."
+    },
+    {
+     "id": "Q4",
+     "status": "awaiting",
+     "file": null,
+     "note": "Waiting for Stern to publish this quarter's leaderboard."
+    }
+   ],
+   "series": "data/2027/series.json",
+   "milestones": "data/2027/milestones.json",
+   "achievements": "data/2027/achievements.json",
+   "awards": "data/2027/awards.json"
+  }
+ ],
+ "latest": {
+  "season": "2026",
+  "period": "Q4"
+ },
+ "events": "data/events.json",
+ "legacySince": "2026-10-21",
+ "trackingSince": "2026-12-31",
+ "warnings": []
+}

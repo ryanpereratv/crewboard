@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" role="img" aria-label="Chrome pinball">
+  <defs>
+    <radialGradient id="chrome" cx="38%" cy="32%" r="72%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.2" stop-color="#eceef6"/>
+      <stop offset="0.46" stop-color="#9599b0"/>
+      <stop offset="0.6" stop-color="#e2e4ee"/>
+      <stop offset="0.8" stop-color="#55596e"/>
+      <stop offset="1" stop-color="#262833"/>
+    </radialGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#191A20" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#191A20" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#191A20" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="ball"><circle cx="100" cy="80" r="50"/></clipPath>
+    <clipPath id="front"><rect x="0" y="84" width="200" height="80" transform="rotate(-12 100 84)"/></clipPath>
+  </defs>
+  <g transform="rotate(-12 100 84)">
+    <ellipse cx="100" cy="84" rx="80" ry="20" fill="none" stroke="#FFB800" stroke-width="7"/>
+  </g>
+  <circle cx="100" cy="80" r="50" fill="url(#chrome)"/>
+  <rect x="44" y="72" width="112" height="22" fill="url(#band)" clip-path="url(#ball)"/>
+  <ellipse cx="80" cy="57" rx="15" ry="8" fill="#ffffff" opacity="0.9" transform="rotate(-24 80 57)"/>
+  <g clip-path="url(#front)">
+    <g transform="rotate(-12 100 84)">
+      <ellipse cx="100" cy="84" rx="80" ry="20" fill="none" stroke="#FFB800" stroke-width="7"/>
+    </g>
+  </g>
+</svg>
