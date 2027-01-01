@@ -373,12 +373,72 @@
       el('div', { class: 'bar' + (st === 'far' ? ' far' : '') }, el('span', { style: { width: fill + '%' } })));
   }
 
+
+  // ---------------------------------------------------------------- machine banners (original art: colors and patterns per game)
+  const BANNERS = {
+    'aerosmith': ['#3a0d5c', '#c2185b', '#ffb300', 'rays'], 'avengers-infinity-quest': ['#1a237e', '#6a1b9a', '#ffd54f', 'stars'],
+    'batman-66': ['#0d47a1', '#1565c0', '#fdd835', 'halftone'], 'deadpool': ['#5c0000', '#d50000', '#111111', 'halftone'],
+    'dungeons-dragons': ['#2b1a12', '#bf360c', '#ffab40', 'waves'], 'elvira-s-house-of-horrors': ['#1a0026', '#6a1b9a', '#d81b60', 'stars'],
+    'fallout': ['#102010', '#33691e', '#c6ff00', 'grid'], 'foo-fighters': ['#0d1b2a', '#1565c0', '#ff7043', 'rays'],
+    'godzilla': ['#1b0000', '#e65100', '#ffca28', 'bolts'], 'guardians-of-the-galaxy': ['#0d0221', '#7b1fa2', '#00e5ff', 'stars'],
+    'iron-maiden': ['#0a0a0a', '#5d4037', '#ffca28', 'bolts'], 'james-bond-007': ['#0b0b0b', '#3a3a3a', '#d4af37', 'rays'],
+    'jaws': ['#002f4b', '#0277bd', '#b3e5fc', 'waves'], 'john-wick': ['#0a0a12', '#283593', '#c62828', 'stripes'],
+    'jurassic-park': ['#142414', '#558b2f', '#ffb300', 'waves'], 'king-kong': ['#1b1b0f', '#4e342e', '#ffa000', 'rays'],
+    'led-zeppelin': ['#1a1a2e', '#5c6bc0', '#ffd180', 'waves'], 'metallica': ['#0a0a0a', '#37474f', '#b0bec5', 'bolts'],
+    'pokemon': ['#0d47a1', '#e53935', '#ffeb3b', 'halftone'], 'rush': ['#1a0000', '#b71c1c', '#ffffff', 'stars'],
+    'star-wars': ['#00000f', '#1a237e', '#ffe082', 'stars'], 'star-wars-fall-of-the-empire': ['#0a0a0a', '#b71c1c', '#ffe082', 'stars'],
+    'stranger-things': ['#12001f', '#8e0000', '#ff5252', 'bolts'], 'teenage-mutant-ninja-turtles': ['#0f2d0f', '#2e7d32', '#ff9800', 'halftone'],
+    'the-beatles': ['#1a0f3c', '#f06292', '#ffee58', 'rays'], 'the-mandalorian': ['#1c1c1c', '#546e7a', '#ffab40', 'grid'],
+    'the-uncanny-x-men': ['#0d1447', '#1e88e5', '#fbc02d', 'stripes'], 'transformers-more-than-meets-the-eye': ['#0d0d26', '#c62828', '#1e88e5', 'grid'],
+    'venom': ['#000000', '#262626', '#e0e0e0', 'waves'],
+  };
+  const MOTIFS = ['rays', 'stars', 'halftone', 'stripes', 'grid', 'waves', 'bolts'];
+  function hash(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function bannerArt(m, cls) {
+    const photo = S.manifest.machinePhotos && S.manifest.machinePhotos[m.id];
+    if (photo) return el('div', { class: 'banner-art bn-photo' + (cls ? ' ' + cls : ''), style: { '--photo': `url("${encodeURI(photo)}")` }, role: 'img', 'aria-label': `${m.title} photo` });
+    let b = BANNERS[m.id];
+    if (!b) { const h = hash(m.id); const hue = h % 360; b = [`hsl(${hue} 60% 12%)`, `hsl(${(hue + 30) % 360} 65% 32%)`, `hsl(${(hue + 180) % 360} 80% 60%)`, MOTIFS[h % MOTIFS.length]]; }
+    const n = el('div', { class: `banner-art bn-${b[3]}` + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' });
+    n.style.setProperty('--b1', b[0]); n.style.setProperty('--b2', b[1]); n.style.setProperty('--b3', b[2]);
+    return n;
+  }
+  const NAME_COLORS = ['#F26A3D', '#4F7BFF', '#3DB36B', '#8D8F9E', '#2AA7E0', '#E8563A', '#5B8CFF', '#2E9E5B'];
+  function nameColor(k) { return isCrew(k) ? PHEX[crewIndex(k) % PHEX.length] : NAME_COLORS[hash(k) % NAME_COLORS.length]; }
+  function scoreRow(ctx, rank, key, name, score, mine, q) {
+    const col = nameColor(key);
+    const inner = [el('span', { class: 'rk num' }, String(rank)),
+      el('span', { class: 'body' },
+        el('span', { class: 'tile', style: { background: col }, 'aria-hidden': 'true' }, L.initials(name)),
+        el('span', { class: 'who', style: { color: col } }, name, q ? el('span', { class: 'meta', style: { textTransform: 'none' } }, ` · ${q}`) : null,
+          isCrew(key) && !mine ? el('span', { class: 'sr' }, ' (crew)') : null),
+        el('span', { class: 'sc' }, L.fmt(score)))];
+    return isCrew(key) ? el('a', { class: 'srow' + (mine ? ' mine' : ''), href: playerLink(key), 'aria-label': `#${rank} ${name}, crew, ${L.fmt(score)}` }, inner)
+      : el('div', { class: 'srow' + (mine ? ' mine' : '') }, inner);
+  }
+  const trophy = () => el('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
+    el('path', { d: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M10 17h4v4h-4z' }));
+  // A machine's high scores: top 4, then the best crew member if they are further down.
+  function scoreCard(ctx, m, place) {
+    const st = L.status(m, ctx.crew, place);
+    const best = L.crewEntries(m, ctx.crew)[0] || null;
+    const shown = m.rows.slice(0, 4);
+    const rows = shown.map((r, i) => scoreRow(ctx, i + 1, r[0], r[1], r[2], isCrew(r[0]), r[3]));
+    if (best && best.rank > 4) rows.push(scoreRow(ctx, best.rank, best.key, displayName(ctx, best.key), best.score, true, best.q));
+    if (!rows.length) rows.push(el('p', { class: 'card meta' }, 'No scores yet.'));
+    return el('section', { class: 'scard', 'data-title': m.title.toLowerCase(), 'data-st': st, 'aria-label': `${m.title} high scores` },
+      el('a', { class: 'head', href: machineLink(m) }, bannerArt(m),
+        el('span', { class: 'ttl' }, trophy(), el('span', {}, m.title), statusPill(st))),
+      rows,
+      el('a', { class: 'more', href: machineLink(m) }, 'Full leaderboard'));
+  }
+
   // ---------------------------------------------------------------- Machines
   async function viewMachines(ctx) {
     if (ctx.r.id) return machineDetail(ctx);
-    const tab = ['attack', 'defend', 'browse'].includes(ctx.r.params.get('tab')) ? ctx.r.params.get('tab') : 'attack';
+    const tab = ['attack', 'defend', 'browse'].includes(ctx.r.params.get('tab')) ? ctx.r.params.get('tab') : 'browse';
     const tabs = el('div', { class: 'chips', role: 'tablist', 'aria-label': 'Machine lists' },
-      [['attack', 'Attack'], ['defend', 'Defend'], ['browse', 'Browse all']].map(([k, w]) =>
+      [['browse', 'High scores'], ['attack', 'Attack'], ['defend', 'Defend']].map(([k, w]) =>
         el('button', { class: 'chip', role: 'tab', type: 'button', 'aria-selected': String(tab === k), 'aria-pressed': String(tab === k),
           onclick: () => replace('machines', null, { tab: k }) }, w)));
     const head = el('div', { class: 'section wide' }, sectionHead(`Machines · ${ctx.period.machines.length}`), tabs);
@@ -424,21 +484,8 @@
     const groups = { all: () => true, held: s => s === 'held', close: s => s === 'close', far: s => s === 'far',
       unlisted: s => s === 'unlisted', open: s => s === 'open', remaining: s => ['far', 'unlisted', 'open'].includes(s) };
     const filt = groups[f] ? f : 'all';
-    const cards = ctx.period.machines.map(m => {
-      const st = L.status(m, ctx.crew, place);
-      const d = L.machineDetail(m, ctx.crew);
-      const best = d.best;
-      const cut = L.cutoff(m, place);
-      const fill = st === 'held' ? 100 : best && cut ? Math.max(3, Math.round(best.score / cut * 100)) : 0;
-      const card = el('a', { class: `card mcard st-${st}`, href: machineLink(m), 'data-title': m.title.toLowerCase(), 'data-st': st },
-        el('div', { style: { display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'start' } }, el('span', { class: 'title' }, m.title), statusPill(st)),
-        el('span', { class: 'meta' }, best ? `Best: #${best.rank} ${displayName(ctx, best.key)} · ${L.fmt(best.score)}` : 'No crew score listed'),
-        el('div', { class: 'bar' + (st === 'held' ? ' held' : st === 'far' ? ' far' : '') }, el('span', { style: { width: Math.min(100, fill) + '%' } })),
-        el('span', { class: 'meta' }, st === 'held' ? (best.rank === 1 ? 'Top of the board' : `${L.fmt(best.score - 0)} · ${L.fmt(d.crew[0].toNext)} behind #${best.rank - 1}`)
-          : best && cut ? `${L.pct((cut - best.score) / cut)} short of ${place === 5 ? 'fifth' : 'tenth'} (${L.fmt(cut)})` : cut != null ? `${place === 5 ? 'Fifth' : 'Tenth'} place is ${L.fmt(cut)}` : 'Open places'));
-      return card;
-    });
-    const grid = el('div', { class: 'mgrid' }, cards);
+    const cards = ctx.period.machines.map(m => scoreCard(ctx, m, place));
+    const grid = el('div', { class: 'scards' }, cards);
     const empty = el('p', { class: 'empty', hidden: true }, 'No machines match.');
     const apply = (fv, sv) => {
       let shown = 0;
@@ -475,17 +522,9 @@
     const showAll = ctx.r.params.get('all') === '1';
     const rows = m.rows.slice(0, showAll ? 10 : 5);
     const crewOutside = d.crew.filter(c => c.rank > rows.length);
-    const tbl = el('div', { class: 'list scroll' }, el('table', { class: 'tbl' },
-      el('caption', { class: 'sr' }, `${m.title} top ${showAll ? 10 : 5}`),
-      el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, '#'), el('th', { scope: 'col' }, 'Player'), el('th', { scope: 'col', class: 'r' }, 'Score'))),
-      el('tbody', {}, rows.map((r, i) => el('tr', { class: isCrew(r[0]) ? 'crew' : null },
-        el('td', { class: 'rk' }, String(i + 1)),
-        el('td', {}, isCrew(r[0]) ? el('a', { href: playerLink(r[0]) }, r[1]) : r[1], isCrew(r[0]) ? el('span', { class: 'crewtag' }, 'Crew') : null,
-          r[3] ? el('span', { class: 'meta' }, ` · ${r[3]}`) : null),
-        el('td', { class: 'r num' }, L.fmt(r[2])))),
-      crewOutside.map(c => el('tr', { class: 'crew' }, el('td', { class: 'rk' }, String(c.rank)),
-        el('td', {}, el('a', { href: playerLink(c.key) }, displayName(ctx, c.key)), el('span', { class: 'crewtag' }, 'Crew')),
-        el('td', { class: 'r num' }, L.fmt(c.score)))))));
+    const tbl = el('div', { class: 'scard', role: 'list', 'aria-label': `${m.title} top ${showAll ? 10 : 5}` },
+      rows.map((r, i) => scoreRow(ctx, i + 1, r[0], r[1], r[2], isCrew(r[0]), r[3])),
+      crewOutside.map(c => scoreRow(ctx, c.rank, c.key, displayName(ctx, c.key), c.score, true, c.q)));
     const expand = m.rows.length > 5 ? el('button', { class: 'linkbtn', type: 'button', 'aria-expanded': String(showAll),
       onclick: () => replace('machines', m.id, { all: showAll ? null : '1' }) }, showAll ? 'Show top 5' : `Show top ${Math.min(10, m.rows.length)}`) : null;
 
@@ -505,6 +544,7 @@
       el('div', { class: 'big num' }, `#${c.rank}`))) : el('p', { class: 'empty' }, 'No crew member is listed on this machine.'));
 
     const parts = [el('div', { class: 'section wide' }, back,
+      el('div', { class: 'detail-banner' }, bannerArt(m)),
       el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' } }, el('h2', {}, m.title), statusPill(st)),
       el('p', { class: 'meta' }, `${d.crewListed} of ${d.crewSize} crew listed · ${periodName(scope.season, scope.q)}`
         + (d.best && d.best.rank > 1 && d.crew[0].toNext != null ? ` · Next rank to beat: #${d.best.rank - 1} at ${L.fmt(d.crew[0].nextScore)}` : '')))];

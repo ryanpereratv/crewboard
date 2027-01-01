@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
- "generation": "20261231T211119Z",
- "observedAt": "2026-12-31T21:11:19.487682+00:00",
+ "generation": "20270101T031542Z",
+ "observedAt": "2027-01-01T03:15:42.054671+00:00",
  "localDay": "2026-12-31",
  "location": {
   "id": 15594,
@@ -113,6 +113,7 @@
   "season": "2026",
   "period": "Q4"
  },
+ "machinePhotos": {},
  "trackingSince": "2026-12-31",
  "warnings": []
 }

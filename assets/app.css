@@ -173,7 +173,8 @@ a.chip:hover { text-decoration: none; border-color: var(--muted); }
 .tile { background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r); padding: 14px 16px; min-width: 0; }
 .tile .v { font: 700 34px/1 var(--f-head); color: var(--select); }
 .tile .k { font-size: 14px; margin-top: 4px; overflow-wrap: anywhere; }
-.tile .v, .tile .d { overflow-wrap: anywhere; }
+.tile .d { overflow-wrap: anywhere; }
+.tile .v { white-space: nowrap; overflow-wrap: normal; font-size: clamp(20px, 6.4vw, 34px); }
 .tile .d { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 
 /* leaderboard */
@@ -279,3 +280,46 @@ details.howto div { padding: 0 14px 14px; font-size: 14px; color: var(--muted); 
 @media (prefers-reduced-motion: no-preference) {
   .row, .mcard, .target, .chip, .btn, .posbtn { transition: background-color .12s ease, border-color .12s ease; }
 }
+
+/* ---------- high-score cards (layout inspired by arcade leaderboards; banners are original art) */
+body { background-color: var(--canvas);
+  background-image: radial-gradient(rgba(178,182,207,.05) 1px, transparent 1.2px); background-size: 7px 7px; }
+.scards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 22px 16px; }
+.scard { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.scard .head { border: 2px solid var(--outline); border-radius: 6px; overflow: hidden; background: var(--surface); color: inherit; text-decoration: none; display: block; }
+.scard .head:hover { border-color: var(--muted); text-decoration: none; }
+.banner-art { height: 64px; position: relative; background-color: var(--b1); background-size: cover; background-position: center; }
+.banner-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(33,35,47,.9)); }
+.scard .ttl { display: flex; align-items: center; gap: 10px; padding: 10px 12px 12px; min-height: 56px; }
+.scard .ttl svg { flex: none; width: 26px; height: 26px; color: var(--warn); }
+.scard .ttl span { font: 700 22px/1.05 var(--f-head); text-transform: uppercase; overflow-wrap: anywhere; }
+.scard .ttl .pill { margin-left: auto; font-size: 11px; }
+.srow { display: grid; grid-template-columns: 38px minmax(0, 1fr); border-radius: 4px; overflow: hidden; min-height: 52px; color: inherit; text-decoration: none; }
+.srow .rk { display: grid; place-items: center; background: var(--surface); border-right: 2px solid var(--canvas); font: 600 14px/1 var(--f-body); }
+.srow .body { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px 8px 10px; background: var(--surface); }
+.srow .tile { width: 34px; height: 34px; border-radius: 3px; display: grid; place-items: center; font: 700 15px/1 var(--f-head); color: #fff; }
+.srow .who { font: 600 13.5px/1.2 var(--f-body); text-transform: uppercase; letter-spacing: .02em; overflow-wrap: anywhere; }
+.srow .sc { font: 500 15px/1 var(--f-body); letter-spacing: .04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.srow.mine .rk, .srow.mine .body { background: #EE6A2E; color: #fff; }
+.srow.mine .rk { border-right-color: rgba(0,0,0,.18); }
+.srow.mine .who { color: #fff !important; }
+.srow.mine .sc { color: rgba(255,255,255,.82); }
+a.srow:hover .body { filter: brightness(1.12); }
+.scard .more { font: 700 12.5px/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--action); min-height: 36px; display: inline-flex; align-items: center; }
+.detail-banner { border-radius: 10px; overflow: hidden; border: 2px solid var(--outline); }
+.detail-banner .banner-art { height: 96px; }
+
+/* motifs: colors come from --b1 (ground), --b2 (support), --b3 (accent) */
+.bn-rays { background-image: repeating-conic-gradient(from 0deg at 20% 120%, var(--b2) 0 6deg, transparent 6deg 14deg), radial-gradient(circle at 20% 120%, var(--b3), transparent 45%); }
+.bn-stars { background-image: radial-gradient(1.5px 1.5px at 12% 30%, var(--b3) 99%, transparent), radial-gradient(1px 1px at 38% 62%, #fff 99%, transparent),
+  radial-gradient(2px 2px at 64% 22%, var(--b3) 99%, transparent), radial-gradient(1px 1px at 82% 70%, #fff 99%, transparent),
+  radial-gradient(1.5px 1.5px at 90% 18%, #fff 99%, transparent), radial-gradient(ellipse at 75% 110%, var(--b2), transparent 60%), linear-gradient(120deg, var(--b1), var(--b2)); }
+.bn-halftone { background-image: radial-gradient(var(--b3) 28%, transparent 30%), linear-gradient(110deg, var(--b1) 0 55%, var(--b2) 55%); background-size: 10px 10px, auto; }
+.bn-stripes { background-image: repeating-linear-gradient(-55deg, var(--b2) 0 14px, transparent 14px 30px), linear-gradient(90deg, var(--b1), var(--b3) 140%); }
+.bn-grid { background-image: linear-gradient(var(--b3) 1px, transparent 1px), linear-gradient(90deg, var(--b3) 1px, transparent 1px), radial-gradient(ellipse at 50% 120%, var(--b2), var(--b1) 70%);
+  background-size: 16px 16px, 16px 16px, auto; background-blend-mode: soft-light, soft-light, normal; }
+.bn-waves { background-image: radial-gradient(120% 60% at 50% 120%, var(--b3) 0 18%, transparent 19%), radial-gradient(120% 60% at 20% 140%, var(--b2) 0 40%, transparent 41%),
+  repeating-radial-gradient(circle at 80% 160%, var(--b2) 0 6px, transparent 6px 16px), linear-gradient(180deg, var(--b1), var(--b2)); }
+.bn-bolts { background-image: linear-gradient(115deg, transparent 0 38%, var(--b3) 38% 40%, transparent 40% 52%, var(--b3) 52% 53.5%, transparent 53.5%),
+  radial-gradient(ellipse at 40% 0%, var(--b2), transparent 70%), linear-gradient(180deg, var(--b1), #000); }
+.bn-photo { background-image: var(--photo); }
