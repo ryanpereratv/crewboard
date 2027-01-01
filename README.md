@@ -1,10 +1,46 @@
 # Crew Board
 
-Top-5 tracker for a group of friends at a local pinball location, using Stern Insider Connected's public leaderboard feed.
+An independent fan scoreboard for four friends chasing a top-5 spot on every pinball machine at Leaderboard Shad, Jacksonville, FL. Scores come from Stern Insider Connected's public location leaderboards. Not affiliated with or endorsed by Stern Pinball.
 
-- `index.html` – the board (served by GitHub Pages): a Crew view and a Leaderboard view that ranks every top-10 player at the location (10 points for #1 down to 1 for #10)
-- `data.json` – scores, rebuilt by `refresh.py`
-- `history.json` – crew top-5 spots from the last run, plus the log of new top-5s and climbs shown in the "New this week" banner
-- `.github/workflows/refresh.yml` – runs the refresh every day around 2 a.m. Eastern; use **Actions → Refresh scores → Run workflow** for an update on demand
+Live site: https://ryanpereratv.github.io/crewboard/ · Old page: `/classic/`
 
-**New quarter:** add its leaderboard code to `QUARTERS` in `refresh.py` (set the finished quarter to `"past"` and the new one to `"current"`), then add a tab for it in `index.html`.
+## How it works
+
+1. Every night at about 2:07 a.m. Eastern, `.github/workflows/refresh.yml` runs the tests, then `python refresh.py`.
+2. `pipeline.py` reads `config.json`, checks each quarter's leaderboard name and dates against Stern, pulls the scores, validates them and writes everything into a staging folder.
+3. Only if the whole build validates, the files move into place and are committed together. If a quarter fails, the last good copy is kept and marked stale. If nothing valid can be built, nothing changes.
+4. `index.html` + `assets/` read the files in the visitor's browser. No server, no accounts.
+
+## Files
+
+| Path | What it is |
+| --- | --- |
+| `config.json` | Location, crew list and each quarter's Stern leaderboard code |
+| `pipeline.py`, `refresh.py` | The nightly build (`refresh.py` is the entry point) |
+| `data/manifest.json` | What exists: seasons, quarters and their status, update time, generation id |
+| `data/<season>/<Q>.json`, `Y.json` | Standings: top 10 per machine plus every crew position, listed counts |
+| `data/<season>/series.json`, `trends-<Q>.json` | Nightly history for charts and machine trends |
+| `data/<season>/achievements.json`, `awards.json`, `milestones.json` | Badges, quarter awards, crew milestones |
+| `data/events.json` | Overnight changes (last 120 days) plus the imported 2026 shoutout log |
+| `archive/<season>/<Q or Y>/<YYYY-MM-DD>.json` | One snapshot per period per Eastern day. Never deleted. |
+| `data.json`, `history.json` | The pre-2027 files, kept for `/classic/` |
+| `assets/logic.js` | All scoring rules used by the page (tested in Node) |
+
+## Tests
+
+```
+python -m unittest discover -s tests -v
+node tests/logic.test.js
+```
+
+## New quarter
+
+When Stern publishes the next quarter for the location, open it on the Insider site, copy the code from the URL (`/ic/leaderboards/<CODE>?location=15594`) and put it in `config.json` under the season and quarter. The pipeline checks that Stern names it for that quarter and that it starts within 10 days of the quarter's first day. Until then the quarter shows as "Not started" and the page stays on the latest valid one.
+
+## Crew
+
+Edit the `crew` list in `config.json`. Usernames match regardless of capitalization.
+
+`historyStart` in `config.json` (Q4 2026) is the first quarter shown in the Players page's quarter history. Every later quarter is added automatically, with its final top-5, top-10 and #1 counts.
+
+See `HANDOFF.md` for the release notes, recovery and rollback steps.
