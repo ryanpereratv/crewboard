@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
- "generation": "20270101T050102Z",
- "observedAt": "2027-01-01T05:01:02.855686+00:00",
+ "generation": "20270101T154541Z",
+ "observedAt": "2027-01-01T15:45:41.443013+00:00",
  "localDay": "2027-01-01",
  "location": {
   "id": 15594,
@@ -57,12 +57,15 @@
      "start": "2026-10-01T01:01:00+00:00",
      "stop": "2027-01-01T10:59:00+00:00",
      "machines": 29,
+     "stale": true,
+     "lastGood": "2027-01-01",
      "trends": "data/2026/trends-Q4.json"
     }
    ],
    "year": {
     "file": "data/2026/Y.json",
-    "status": "active"
+    "stale": true,
+    "lastGood": "2027-01-01"
    },
    "series": "data/2026/series.json",
    "milestones": "data/2026/milestones.json",
@@ -115,5 +118,7 @@
  },
  "machinePhotos": {},
  "trackingSince": "2026-12-31",
- "warnings": []
+ "warnings": [
+  "https://api.prd.sternpinball.io/api/v1/portal/leaderboards/?event_code=kSYx-BkgS-URyy&event_state=past: HTTP Error 404: Not Found"
+ ]
 }
