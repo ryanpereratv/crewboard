@@ -208,7 +208,7 @@
         scope.q === 'Y' ? (e.status === 'final' ? 'Final' : 'Best score per player, all quarters so far') : STATUS_WORD[e.status]),
       el('span', {}, `Updated ${when(S.manifest.observedAt)}`),
       ageH > STALE_HOURS ? el('span', { class: 'stale', role: 'status' }, `No successful update for ${Math.floor(ageH)} hours`) : null,
-      e.stale ? el('span', { class: 'stale' }, `Showing the last good pull from ${day(e.lastGood)}`) : null,
+      e.stale ? el('span', { class: 'stale' }, e.pendingFinal ? `Ended. Stern hasn't published the final standings yet, so this shows the ${day(e.lastGood)} pull` : `Showing the last good pull from ${day(e.lastGood)}`) : null,
       S.mixed ? el('span', { class: 'stale' }, 'Some files are from a different update. Refresh in a minute.') : null,
       el('span', { class: 'sr' }, words.join(', ')));
     bar.replaceChildren(periods, status);
@@ -327,8 +327,12 @@
     const pick = rec.find(r => r.best && r.cutoff) || atk.targets[0];
     const moreCount = new Set(atk.targets.map(t => t.m.id).concat(rec.map(r => r.m.id))).size - (pick ? 1 : 0);
     const playNext = el('section', { class: 'section', 'aria-labelledby': 'pn-h' }, sectionHead('Play next'),
-      pick ? targetCard(ctx, pick, rec.includes(pick)) : el('p', { class: 'card meta' },
-        atk.unlisted.length ? 'Every machine with a crew score is held. Get listed on the rest.' : 'Every machine is held. Defend them.'),
+      pick ? targetCard(ctx, pick, rec.includes(pick)) : el('a', { class: 'card target', href: href('machines', null, { tab: 'attack' }) },
+        atk.open.length ? [el('span', { class: 'tag', style: { color: 'var(--held)' } }, 'Open places'),
+          el('span', { class: 'title' }, `${L.plural(atk.open.length, 'machine')} with room in the top 5`),
+          el('span', { class: 'meta' }, 'Fewer than five scores are listed, so any listed score gets in.')]
+        : atk.unlisted.length ? [el('span', { class: 'title' }, 'Get listed'), el('span', { class: 'meta' }, `No crew score yet on ${L.plural(atk.unlisted.length, 'machine')}.`)]
+        : [el('span', { class: 'title' }, 'Every machine is held'), el('span', { class: 'meta' }, 'Defend them.')]),
       moreCount > 0 ? el('a', { class: 'card row', href: href('machines', null, { tab: 'attack' }), style: { minHeight: '52px' } },
         el('span'), el('span', { style: { color: 'var(--action)' } }, `More targets (${moreCount})`), el('span', { style: { color: 'var(--action)' } }, '+')) : null);
     playNext.querySelector('h2').id = 'pn-h';
@@ -672,7 +676,7 @@
       const st = L.crewStandings(period, crew, L.pointsTable(period));
       const top = Math.max(0, ...st.map(p => p.top5));
       st.forEach(p => { p.winner = top > 0 && p.top5 === top; });
-      return Object.assign(x, { standings: st, final: x.entry.status === 'final' });
+      return Object.assign(x, { standings: st, final: x.entry.status === 'final' && !x.entry.pendingFinal, pending: !!x.entry.pendingFinal });
     }));
     return out.filter(Boolean).reverse();
   }
@@ -681,7 +685,7 @@
     return el('div', { class: 'card', style: { display: 'grid', gap: '8px', padding: '14px 0 6px' } },
       el('div', { class: 'section-h', style: { padding: '0 16px' } },
         el('a', { href: href('players', null, { season: h.season, q: h.q }), style: { font: '700 22px/1 var(--f-head)', color: 'var(--text)', minHeight: '44px', display: 'inline-flex', alignItems: 'center' } }, `${h.q} ${h.season}`),
-        el('span', { class: 'tag', style: { color: h.final ? 'var(--muted)' : 'var(--select)' } }, h.final ? 'Final' : 'In progress')),
+        el('span', { class: 'tag', style: { color: h.final ? 'var(--muted)' : 'var(--select)' } }, h.final ? 'Final' : h.pending ? 'Ended · final standings pending' : 'In progress')),
       el('div', { class: 'scroll' }, el('table', { class: 'tbl' },
         el('caption', { class: 'sr' }, `${h.q} ${h.season} crew results`),
         el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Player'), el('th', { scope: 'col', class: 'r' }, 'Top 5'),
@@ -759,7 +763,7 @@
         el('tbody', {}, hist.map(h => { const p = h.standings.find(x => x.key === k) || { top5: 0, top10: 0, ones: 0 };
           return el('tr', { class: p.winner ? 'crew' : null },
             el('td', {}, el('a', { href: href('players', k, { season: h.season, q: h.q }) }, `${h.q} ${h.season}`),
-              el('span', { class: 'meta' }, h.final ? ' · Final' : ' · In progress'),
+              el('span', { class: 'meta' }, h.final ? ' · Final' : h.pending ? ' · Final standings pending' : ' · In progress'),
               p.winner ? el('span', { class: 'crewtag', style: { color: 'var(--select)' } }, h.final ? 'Winner' : 'Leading') : null),
             el('td', { class: 'r num' }, String(p.top5)), el('td', { class: 'r num' }, String(p.top10)), el('td', { class: 'r num' }, String(p.ones))); }))))
         : el('p', { class: 'card meta' }, 'Quarter history starts with the first quarter the crew tracked.')));

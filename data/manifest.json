@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
- "generation": "20270101T154541Z",
- "observedAt": "2027-01-01T15:45:41.443013+00:00",
+ "generation": "20270101T235235Z",
+ "observedAt": "2027-01-01T23:52:35.066114+00:00",
  "localDay": "2027-01-01",
  "location": {
   "id": 15594,
@@ -51,7 +51,7 @@
     },
     {
      "id": "Q4",
-     "status": "active",
+     "status": "final",
      "file": "data/2026/Q4.json",
      "name": "Leaderboard Shad Q4 2026",
      "start": "2026-10-01T01:01:00+00:00",
@@ -59,6 +59,7 @@
      "machines": 29,
      "stale": true,
      "lastGood": "2027-01-01",
+     "pendingFinal": true,
      "trends": "data/2026/trends-Q4.json"
     }
    ],
@@ -77,9 +78,13 @@
    "periods": [
     {
      "id": "Q1",
-     "status": "awaiting",
-     "file": null,
-     "note": "Waiting for Stern to publish this quarter's leaderboard."
+     "status": "active",
+     "file": "data/2027/Q1.json",
+     "name": "Leaderboard Shad Q1 2027",
+     "start": "2027-01-01T16:00:00+00:00",
+     "stop": "2027-04-01T06:00:00+00:00",
+     "machines": 23,
+     "trends": "data/2027/trends-Q1.json"
     },
     {
      "id": "Q2",
@@ -100,6 +105,10 @@
      "note": "Waiting for Stern to publish this quarter's leaderboard."
     }
    ],
+   "year": {
+    "file": "data/2027/Y.json",
+    "status": "active"
+   },
    "series": "data/2027/series.json",
    "milestones": "data/2027/milestones.json",
    "achievements": "data/2027/achievements.json",
@@ -107,8 +116,8 @@
   }
  ],
  "latest": {
-  "season": "2026",
-  "period": "Q4"
+  "season": "2027",
+  "period": "Q1"
  },
  "events": "data/events.json",
  "legacySince": "2026-10-21",

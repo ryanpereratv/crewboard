@@ -769,6 +769,7 @@ def run(root: Path, fetch=http_fetch, now: datetime | None = None, log=print) ->
                 entry["note"] = "Waiting for Stern to publish this quarter's leaderboard."
                 season_periods.append(entry)
                 continue
+            meta = None
             try:
                 meta = resolve_period(fetch, season, q, code, now, tz)
                 entry.update({k: meta[k] for k in ("name", "start", "stop", "status")})
@@ -801,10 +802,11 @@ def run(root: Path, fetch=http_fetch, now: datetime | None = None, log=print) ->
                 summary["warnings"].append(str(e))
                 log(f"WARNING {e}")
                 if prev_pub:
-                    entry.update({"status": prev_pub.get("status", "final"), "name": prev_pub.get("name"),
+                    entry.update({"status": meta["status"] if meta else prev_pub.get("status", "final"), "name": prev_pub.get("name"),
                                   "start": prev_pub.get("start"), "stop": prev_pub.get("stop"),
                                   "file": f"data/{season}/{q}.json", "machines": len(prev_pub.get("machines", [])),
-                                  "stale": True, "lastGood": prev_pub.get("localDay")})
+                                  "stale": True, "lastGood": prev_pub.get("localDay"),
+                                  "pendingFinal": bool(meta and meta["status"] == "final" and prev_pub.get("status") != "final")})
                     dump(stage / "data" / season / f"{q}.json", prev_pub)
                     any_good = True
                     # keep the year aggregate honest: rebuild this quarter's rows from what we kept is not
