@@ -546,7 +546,7 @@
     const parts = [el('div', { class: 'section wide' }, back,
       el('div', { class: 'detail-banner' }, bannerArt(m)),
       el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' } }, el('h2', {}, m.title), statusPill(st)),
-      el('p', { class: 'meta' }, `${d.crewListed} of ${d.crewSize} crew listed · ${periodName(scope.season, scope.q)}`
+      el('p', { class: 'meta' }, `${d.crewListed} of ${d.crewSize} crew listed${scope.q === 'Y' ? ` · best scores across ${scope.season}` : ''}`
         + (d.best && d.best.rank > 1 && d.crew[0].toNext != null ? ` · Next rank to beat: #${d.best.rank - 1} at ${L.fmt(d.crew[0].nextScore)}` : '')))];
     const alert = L.defend(ctx.period, ctx.crew).find(x => x.m.id === m.id && x.best.rank >= 4);
     parts.push(el('div', { class: 'section' }, facts, alert ? el('p', { class: 'banner' },
