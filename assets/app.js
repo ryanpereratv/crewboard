@@ -324,22 +324,6 @@
         el('a', { class: 'linkbtn', href: href('activity') }, groups.length > 3 ? `See all ${groups.length} changes` : 'See all activity'));
     }
 
-    // play next: reclaim first, then the closest target, deduplicated
-    const atk = L.attack(ctx.period, ctx.crew, 5);
-    const rec = ctx.period.period === 'Y' ? [] : L.reclaim(ctx.period, ctx.crew, ctx.events);
-    const pick = rec.find(r => r.best && r.cutoff) || atk.targets[0];
-    const moreCount = new Set(atk.targets.map(t => t.m.id).concat(rec.map(r => r.m.id))).size - (pick ? 1 : 0);
-    const playNext = el('section', { class: 'section', 'aria-labelledby': 'pn-h' }, sectionHead('Play next'),
-      pick ? targetCard(ctx, pick, rec.includes(pick)) : el('a', { class: 'card target', href: href('machines', null, { tab: 'attack' }) },
-        atk.open.length ? [el('span', { class: 'tag', style: { color: 'var(--held)' } }, 'Open places'),
-          el('span', { class: 'title' }, `${L.plural(atk.open.length, 'machine')} with room in the top 5`),
-          el('span', { class: 'meta' }, 'Fewer than five scores are listed, so any listed score gets in.')]
-        : atk.unlisted.length ? [el('span', { class: 'title' }, 'Get listed'), el('span', { class: 'meta' }, `No crew score yet on ${L.plural(atk.unlisted.length, 'machine')}.`)]
-        : [el('span', { class: 'title' }, 'Every machine is held'), el('span', { class: 'meta' }, 'Defend them.')]),
-      moreCount > 0 ? el('a', { class: 'card row', href: href('machines', null, { tab: 'attack' }), style: { minHeight: '52px' } },
-        el('span'), el('span', { style: { color: 'var(--action)' } }, `More targets (${moreCount})`), el('span', { style: { color: 'var(--action)' } }, '+')) : null);
-    playNext.querySelector('h2').id = 'pn-h';
-
     // standings
     const st = L.crewStandings(ctx.period, ctx.crew, ctx.table);
     const standings = el('section', { class: 'section', 'aria-labelledby': 'cs-h' },
@@ -360,7 +344,7 @@
           el('div', { class: 'sub' }, d.margin == null ? '' : `${L.short(d.margin)} ahead`))))),
       el('a', { class: 'linkbtn', href: href('machines', null, { tab: 'defend' }) }, 'All held machines')) : null;
 
-    const colA = el('div', { class: 'section' }, cov, under, summary, playNext);
+    const colA = el('div', { class: 'section' }, cov, under, summary);
     const colB = el('div', { class: 'section' }, standings, hanging,
       el('a', { class: 'btn', href: href('activity') }, 'Full activity feed'));
     return [colA, colB];
@@ -402,7 +386,7 @@
   // Original illustrated banners (tools/banners.py), named by Stern's short title codes.
   const ART = { 'aerosmith': 'ars', 'avengers-infinity-quest': 'aiq', 'batman-66': 'bat', 'deadpool': 'ded', 'dungeons-dragons': 'dnd', 'elvira-s-house-of-horrors': 'ehh', 'fallout': 'nuk', 'foo-fighters': 'foo', 'godzilla': 'zil', 'guardians-of-the-galaxy': 'grd', 'iron-maiden': 'mdn', 'james-bond-007': 'bnd', 'jaws': 'jws', 'john-wick': 'wck', 'jurassic-park': 'jrp', 'king-kong': 'skk', 'led-zeppelin': 'zep', 'metallica': 'met', 'pokemon': 'pok', 'rush': 'rsh', 'star-wars': 'sw', 'star-wars-fall-of-the-empire': 'sw2', 'stranger-things': 'str', 'teenage-mutant-ninja-turtles': 'tur', 'the-beatles': 'bbb', 'the-mandalorian': 'man', 'the-uncanny-x-men': 'xm2', 'transformers-more-than-meets-the-eye': 'tfg', 'venom': 'ven' };
   // Illustrated WebP banners supplied by Ryan; the rest use the drawn SVGs.
-  const ART_WEBP = new Set(['met', 'dnd', 'pok', 'sw2', 'skk', 'nuk', 'tfg', 'jrp', 'ded', 'aiq', 'str', 'tur', 'bat', 'rsh', 'zep', 'zil', 'man', 'mdn', 'grd', 'sw', 'ars', 'ehh', 'bbb', 'bnd', 'foo', 'jws', 'ven']);
+  const ART_WEBP = new Set(['met', 'dnd', 'pok', 'sw2', 'skk', 'nuk', 'tfg', 'jrp', 'ded', 'aiq', 'str', 'tur', 'bat', 'rsh', 'zep', 'zil', 'man', 'mdn', 'grd', 'sw', 'ars', 'ehh', 'bbb', 'bnd', 'foo', 'jws', 'ven', 'wck']);
   const MOTIFS = ['rays', 'stars', 'halftone', 'stripes', 'grid', 'waves', 'bolts'];
   function hash(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
   function bannerArt(m, cls) {
