@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "generation": "20270102T042700Z",
- "observedAt": "2027-01-02T04:27:00.992063+00:00",
- "localDay": "2027-01-01",
+ "generation": "20270102T070042Z",
+ "observedAt": "2027-01-02T07:00:42.352463+00:00",
+ "localDay": "2027-01-02",
  "location": {
   "id": 15594,
   "name": "Leaderboard Shad",
@@ -89,7 +89,7 @@
      "name": "Leaderboard Shad Q1 2027",
      "start": "2027-01-01T16:00:00+00:00",
      "stop": "2027-04-01T06:00:00+00:00",
-     "machines": 25,
+     "machines": 27,
      "trends": "data/2027/trends-Q1.json"
     },
     {
