@@ -78,3 +78,10 @@ Screenshots are in `docs/screenshots/`.
 - **Most Improved**: rank gain from first observed listing to close; needs tracking from the quarter's start.
 - **Hanging on** on Home shows crew spots at #4–#5 or with under a 10% cushion.
 - The scorecard uses a compact two-column grid once the crew is larger than four.
+
+## Changes after launch (Jan 1, 2027)
+
+- Checks run hourly during arcade hours plus 2:07 a.m., and only ask Stern about the current season (2 requests an hour now, at most 8 late in a season). Finished seasons are reused as settled.
+- Q4 2026: Stern never served final standings (its feed returned 404 after the close), so the last check before the close (Jan 1, 2:07 a.m.) stands as the final result, labeled that way on the page.
+- The site always opens on the latest quarter; quarter labels in the year view show only once it spans two quarters.
+- Illustrated banners supplied by Ryan (`assets/banners/<code>.webp`); Play next removed from Home; pages are marked noindex.

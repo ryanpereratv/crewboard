@@ -667,7 +667,7 @@ def awards_for(snaps: list[dict], events: list[dict], crew: list[str], start: st
                     run[key] = (run.get(key, 0) + 1 if consecutive else 1) if k == c else 0
                     grip[c] = max(grip[c], run[key])
             prev = s["localDay"]
-        add("iron_grip", grip, lambda v: plural(v, "nightly check"))
+        add("iron_grip", grip, lambda v: plural(v, "daily check"))
         pairs: dict[tuple, int] = {}
         for e in pe:
             if e["kind"] == "pass":
@@ -736,8 +736,13 @@ def legacy_data(raw: dict[str, list], crew: list[str], fetched: str) -> dict:
 
 # --------------------------------------------------------------------------- main run
 
-def run(root: Path, fetch=http_fetch, now: datetime | None = None, log=print) -> dict:
-    """One nightly run. Returns a summary. Raises only if nothing valid could be published."""
+def run(root: Path, fetch=http_fetch, now: datetime | None = None, log=print, live_only: bool = False) -> dict:
+    """One run. Returns a summary. Raises only if nothing valid could be published.
+
+    live_only (every scheduled run): seasons whose every configured quarter was already final
+    are reused from the last build without asking Stern; only the current season is pulled.
+    Use live_only=False (refresh.py --full) to rebuild everything.
+    """
     root = Path(root)
     cfg = load(root / "config.json")
     tz = ZoneInfo(cfg["location"].get("timeZone", "America/New_York"))
@@ -756,8 +761,26 @@ def run(root: Path, fetch=http_fetch, now: datetime | None = None, log=print) ->
 
     seasons_out = []
     any_good = False
-    raw_by_season: dict[str, dict] = {}
+    raw_by_season: dict[str, dict | None] = {}
+    reused: dict[str, dict] = {}
     for season, quarters in sorted(cfg["seasons"].items()):
+        prev_season = next((x for x in prev_manifest.get("seasons", []) if x["id"] == season), None)
+        if live_only and prev_season and any(quarters.values()) and all(
+                p.get("status") == "final" and p.get("file") and (root / p["file"]).exists()
+                for p in prev_season["periods"] if quarters.get(p["id"])):
+            periods = []
+            for p in prev_season["periods"]:
+                e = dict(p)
+                if e.get("file"):
+                    e["kept"] = True
+                    dump(stage / e["file"], load(root / e["file"]))
+                    any_good = True
+                periods.append(e)
+            seasons_out.append({"id": season, "periods": periods})
+            raw_by_season[season] = None
+            reused[season] = prev_season
+            summary["periods"].append(f"{season}: finished, reused without asking Stern")
+            continue
         season_periods = []
         raw_by_season[season] = {}
         for q in QUARTERS:
@@ -829,6 +852,12 @@ def run(root: Path, fetch=http_fetch, now: datetime | None = None, log=print) ->
     for so in seasons_out:
         season = so["id"]
         raw = raw_by_season[season]
+        if raw is None:
+            ps = reused[season]
+            if ps.get("year") and (root / ps["year"]["file"]).exists():
+                dump(stage / ps["year"]["file"], load(root / ps["year"]["file"]))
+                so["year"] = {**ps["year"], "kept": True, "status": "final"}
+            continue
         have = {q: r for q, r in raw.items() if r is not None}
         if any(r is None for r in raw.values()):
             prev_year = load(root / "data" / season / "Y.json")
@@ -874,7 +903,8 @@ def run(root: Path, fetch=http_fetch, now: datetime | None = None, log=print) ->
             evs = derive_events(snaps, crew)
             season_events += evs
             season_snaps += snaps
-            if p.get("status") == "final" and snaps[-1].get("status") == "final":
+            # a quarter past its end date is settled: awards come from its last observation
+            if p.get("status") == "final":
                 frozen = awards.get(p["id"])
                 if not frozen or not frozen.get("frozen"):
                     awards[p["id"]] = {**awards_for(snaps, evs, crew, p["start"]), "frozen": True}
@@ -894,7 +924,8 @@ def run(root: Path, fetch=http_fetch, now: datetime | None = None, log=print) ->
         recap = None
         ysn = snaps_with_stage(season, "Y")
         if ysn:
-            recap = year_recap(ysn[-1], crew, ysn[-1].get("status") == "final")
+            settled = all(p.get("status") == "final" for p in so["periods"] if p.get("file"))
+            recap = year_recap(ysn[-1], crew, settled and all(p.get("file") for p in so["periods"]))
         dump(stage / "data" / season / "awards.json", {"generation": generation, "quarters": awards, "year": recap})
         so["series"] = f"data/{season}/series.json"
         so["milestones"] = f"data/{season}/milestones.json"

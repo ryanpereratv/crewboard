@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
- "generation": "20270101T235235Z",
- "observedAt": "2027-01-01T23:52:35.066114+00:00",
+ "generation": "20270102T042435Z",
+ "observedAt": "2027-01-02T04:24:35.450371+00:00",
  "localDay": "2027-01-01",
  "location": {
   "id": 15594,
@@ -27,7 +27,8 @@
      "start": "2026-01-01T17:00:00+00:00",
      "stop": "2026-04-01T01:59:00+00:00",
      "machines": 26,
-     "trends": "data/2026/trends-Q1.json"
+     "trends": "data/2026/trends-Q1.json",
+     "kept": true
     },
     {
      "id": "Q2",
@@ -37,7 +38,8 @@
      "start": "2026-04-01T15:00:00+00:00",
      "stop": "2026-07-01T03:59:00+00:00",
      "machines": 27,
-     "trends": "data/2026/trends-Q2.json"
+     "trends": "data/2026/trends-Q2.json",
+     "kept": true
     },
     {
      "id": "Q3",
@@ -47,7 +49,8 @@
      "start": "2026-07-01T15:00:00+00:00",
      "stop": "2026-10-01T03:59:00+00:00",
      "machines": 27,
-     "trends": "data/2026/trends-Q3.json"
+     "trends": "data/2026/trends-Q3.json",
+     "kept": true
     },
     {
      "id": "Q4",
@@ -60,13 +63,16 @@
      "stale": true,
      "lastGood": "2027-01-01",
      "pendingFinal": true,
-     "trends": "data/2026/trends-Q4.json"
+     "trends": "data/2026/trends-Q4.json",
+     "kept": true
     }
    ],
    "year": {
     "file": "data/2026/Y.json",
     "stale": true,
-    "lastGood": "2027-01-01"
+    "lastGood": "2027-01-01",
+    "kept": true,
+    "status": "final"
    },
    "series": "data/2026/series.json",
    "milestones": "data/2026/milestones.json",
@@ -83,7 +89,7 @@
      "name": "Leaderboard Shad Q1 2027",
      "start": "2027-01-01T16:00:00+00:00",
      "stop": "2027-04-01T06:00:00+00:00",
-     "machines": 23,
+     "machines": 25,
      "trends": "data/2027/trends-Q1.json"
     },
     {
@@ -127,7 +133,5 @@
  },
  "machinePhotos": {},
  "trackingSince": "2026-12-31",
- "warnings": [
-  "https://api.prd.sternpinball.io/api/v1/portal/leaderboards/?event_code=kSYx-BkgS-URyy&event_state=past: HTTP Error 404: Not Found"
- ]
+ "warnings": []
 }

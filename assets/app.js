@@ -58,8 +58,8 @@
   async function loadManifest() {
     S.manifest = await fetchJSON('data/manifest.json?t=' + Date.now(), { cache: 'no-store' });
     // files kept from an earlier night on purpose (a failed or pending quarter) carry their own generation
-    S.kept = new Set(S.manifest.seasons.flatMap(s => s.periods.filter(p => p.stale).map(p => p.file)
-      .concat(s.year && s.year.stale ? [s.year.file] : [])));
+    S.kept = new Set(S.manifest.seasons.flatMap(s => s.periods.filter(p => p.stale || p.kept).map(p => p.file)
+      .concat(s.year && (s.year.stale || s.year.kept) ? [s.year.file] : [])));
     return S.manifest;
   }
   // Files are fetched by generation so one page never mixes two nights.
@@ -209,10 +209,10 @@
     const words = PERIODS.slice(0, 4).map(q => { const p = periodEntry(scope.season, q); return `${q} ${STATUS_WORD[(p && p.status) || 'awaiting'].toLowerCase()}`; });
     const status = el('p', { class: 'pstatus' },
       el('span', {}, el('b', {}, periodName(scope.season, scope.q)), ' · ',
-        scope.q === 'Y' ? (e.status === 'final' ? 'Final' : 'Best score per player, all quarters so far') : (e.pendingFinal ? 'Ended' : STATUS_WORD[e.status])),
+        scope.q === 'Y' ? (e.status === 'final' ? 'Final' : 'Best score per player, all quarters so far') : STATUS_WORD[e.status]),
       el('span', {}, `Updated ${when(S.manifest.observedAt)}`),
       ageH > STALE_HOURS ? el('span', { class: 'stale', role: 'status' }, `No successful update for ${Math.floor(ageH)} hours`) : null,
-      e.stale ? el('span', { class: 'stale' }, e.pendingFinal ? `Ended. Stern hasn't published the final standings yet, so this shows the ${day(e.lastGood)} pull` : `Showing the last good pull from ${day(e.lastGood)}`) : null,
+      e.stale ? el('span', { class: 'stale' }, e.pendingFinal ? `Final standings from the last check before it ended (${day(e.lastGood)})` : `Showing the last good pull from ${day(e.lastGood)}`) : null,
       S.mixed ? el('span', { class: 'stale' }, 'Some files are from a different update. Refresh in a minute.') : null,
       el('span', { class: 'sr' }, words.join(', ')));
     bar.replaceChildren(periods, status);
@@ -283,7 +283,7 @@
   function eventCard(ctx, g) {
     const e = g[0];
     const big = e.kind === 'new_number_one' && isCrew(e.player);
-    const range = e.gap > 1 ? `Seen between ${day(e.from)} and ${day(e.day)}` : `Seen in the ${day(e.day)} check`;
+    const range = e.gap > 1 ? `Seen between ${day(e.from)} and ${day(e.day)}` : `Seen ${day(e.day)}`;
     return el('div', { class: 'card evt' + (big ? ' big' : '') },
       el('span', { class: 'icon-badge', 'aria-hidden': 'true' }, ICON[e.kind] || '•'),
       el('div', {},
@@ -318,7 +318,7 @@
         recent.length ? ` ${L.plural(recent.length, 'move')} in the last 7 days from the earlier shoutout log.` : ''),
         el('a', { class: 'linkbtn', href: href('activity') }, 'Activity'));
     } else if (!groups.length) {
-      summary = el('div', { class: 'card quiet' }, el('p', { class: 'meta' }, `Quiet night: no crew changes in the ${day(last)} check.`),
+      summary = el('div', { class: 'card quiet' }, el('p', { class: 'meta' }, `No crew changes yet on ${day(last)}.`),
         el('a', { class: 'linkbtn', href: href('activity') }, 'Activity'));
     } else {
       summary = el('div', { class: 'section' }, groups.slice(0, 3).map(g => eventCard(ctx, g)),
@@ -575,10 +575,10 @@
         el('div', { class: 'tiles' },
           tr && tr.week ? tile(`${tr.week.change >= 0 ? '+' : ''}${L.pct(tr.week.change)}`, 'Fifth-place cutoff, 7 days',
             `${L.fmt(tr.week.before)} on ${day(tr.week.from)} → ${L.fmt(tr.week.after)} on ${day(tr.week.to)}`)
-            : tile('–', 'Fifth-place cutoff, 7 days', 'Needs a nightly check from 7 days ago'),
+            : tile('–', 'Fifth-place cutoff, 7 days', 'Needs a check from 7 days ago'),
           tr && tr.lineup ? tile(String(tr.lineup.changes), 'Top-5 lineup changes',
             `${L.plural(tr.lineup.compared, 'back-to-back check')} since ${day(tr.lineup.from)}. ${tr.lineup.changes / tr.lineup.compared >= 0.3 ? 'Volatile.' : 'Stable.'}`)
-            : tile('–', 'Top-5 lineup changes', 'Needs back-to-back nightly checks'))));
+            : tile('–', 'Top-5 lineup changes', 'Needs back-to-back daily checks'))));
     }
     return parts;
   }
@@ -614,9 +614,9 @@
   }
 
   function milestones(ms) {
-    if (!ms) return el('p', { class: 'card meta' }, 'Milestones start with the first nightly check of this period.');
+    if (!ms) return el('p', { class: 'card meta' }, 'Milestones start with the first check of this period.');
     const cross = ms.crossings.length ? ms.crossings.map(c => `${c.pct}% on ${day(c.day)} (${c.held} of ${c.machines})`).join(' · ') : 'None yet';
-    return [el('p', { class: 'meta' }, `Tracking since ${dayY(ms.trackingSince)} · ${L.plural(ms.observations, 'nightly check')}. Earlier history isn't available.`
+    return [el('p', { class: 'meta' }, `Tracking since ${dayY(ms.trackingSince)} · ${L.plural(ms.observations, 'daily check')}. Earlier history isn't available.`
         + (ms.rosterChanged ? ' The crew roster changed during this period.' : '')),
       el('div', { class: 'tiles' },
         tile(`${ms.current.held} / ${ms.current.machines}`, 'Current coverage', 'Machines with a crew top 5'),
@@ -643,7 +643,7 @@
     const a = awards.quarters && awards.quarters[scope.q];
     if (!a) return el('p', { class: 'card meta' }, ctx.entry.status === 'final' ? 'Awards for this quarter are being prepared.' : 'Quarter awards are decided when the quarter closes.');
     const names = { closer: 'The Closer', most_improved: 'Most Improved', comeback: 'Comeback Kid', iron_grip: 'Iron Grip', rivalry: 'Biggest Rivalry' };
-    return [el('p', { class: 'meta' }, `From the closing check on ${dayY(a.closingDay)} · observed ${day(a.window.from)}–${day(a.window.to)}, ${L.plural(a.observations, 'nightly check')}.`),
+    return [el('p', { class: 'meta' }, `From the closing check on ${dayY(a.closingDay)} · observed ${day(a.window.from)}–${day(a.window.to)}, ${L.plural(a.observations, 'daily check')}.`),
       el('div', { class: 'awards' }, a.awards.map(w => awardCard(ctx, w))),
       a.unsupported.length ? el('p', { class: 'meta' }, `Not awarded because nightly history doesn't cover this quarter: ${a.unsupported.map(k => names[k] || k).join(', ')}.`) : null];
   }
@@ -674,7 +674,7 @@
       const st = L.crewStandings(period, crew, L.pointsTable(period));
       const top = Math.max(0, ...st.map(p => p.top5));
       st.forEach(p => { p.winner = top > 0 && p.top5 === top; });
-      return Object.assign(x, { standings: st, final: x.entry.status === 'final' && !x.entry.pendingFinal, pending: !!x.entry.pendingFinal });
+      return Object.assign(x, { standings: st, final: x.entry.status === 'final', fromLast: !!x.entry.pendingFinal });
     }));
     return out.filter(Boolean).reverse();
   }
@@ -683,7 +683,7 @@
     return el('div', { class: 'card', style: { display: 'grid', gap: '8px', padding: '14px 0 6px' } },
       el('div', { class: 'section-h', style: { padding: '0 16px' } },
         el('a', { href: href('players', null, { season: h.season, q: h.q }), style: { font: '700 22px/1 var(--f-head)', color: 'var(--text)', minHeight: '44px', display: 'inline-flex', alignItems: 'center' } }, `${h.q} ${h.season}`),
-        el('span', { class: 'tag', style: { color: h.final ? 'var(--muted)' : 'var(--select)' } }, h.final ? 'Final' : h.pending ? 'Ended · final standings pending' : 'In progress')),
+        el('span', { class: 'tag', style: { color: h.final ? 'var(--muted)' : 'var(--select)' } }, h.final ? (h.fromLast ? 'Final · last check before close' : 'Final') : 'In progress')),
       el('div', { class: 'scroll' }, el('table', { class: 'tbl' },
         el('caption', { class: 'sr' }, `${h.q} ${h.season} crew results`),
         el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Player'), el('th', { scope: 'col', class: 'r' }, 'Top 5'),
@@ -699,7 +699,7 @@
     const wins = new Map();
     for (const h of finals) for (const p of h.standings) if (p.winner) wins.set(p.key, (wins.get(p.key) || 0) + 1);
     const start = hist[hist.length - 1];
-    return [el('p', { class: 'meta' }, `Every quarter since ${start.q} ${start.season}, newest first. Counts are each quarter's final standings; the current quarter updates nightly. The winner has the most top 5s; ties share it.`),
+    return [el('p', { class: 'meta' }, `Every quarter since ${start.q} ${start.season}, newest first. Counts are each quarter's final standings; the current quarter updates hourly while the arcade is open. The winner has the most top 5s; ties share it.`),
       wins.size ? el('p', { class: 'meta' }, 'Quarters won: ', [...wins.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${displayName(ctx, k)} ${n}`).join(' · ')) : null,
       el('div', { class: 'awards' }, hist.map(h => historyTable(ctx, h)))];
   }
@@ -761,7 +761,7 @@
         el('tbody', {}, hist.map(h => { const p = h.standings.find(x => x.key === k) || { top5: 0, top10: 0, ones: 0 };
           return el('tr', { class: p.winner ? 'crew' : null },
             el('td', {}, el('a', { href: href('players', k, { season: h.season, q: h.q }) }, `${h.q} ${h.season}`),
-              el('span', { class: 'meta' }, h.final ? ' · Final' : h.pending ? ' · Final standings pending' : ' · In progress'),
+              el('span', { class: 'meta' }, h.final ? ' · Final' : ' · In progress'),
               p.winner ? el('span', { class: 'crewtag', style: { color: 'var(--select)' } }, h.final ? 'Winner' : 'Leading') : null),
             el('td', { class: 'r num' }, String(p.top5)), el('td', { class: 'r num' }, String(p.top10)), el('td', { class: 'r num' }, String(p.ones))); }))))
         : el('p', { class: 'card meta' }, 'Quarter history starts with the first quarter the crew tracked.')));
@@ -770,7 +770,7 @@
     if (ach && ach.players && ach.players[k]) {
       const cat = ach.catalog || [];
       parts.push(el('div', { class: 'section wide' }, sectionHead('Badges', el('span', { class: 'label' }, `${scope.season} season`)),
-        ach.trackingSince ? el('p', { class: 'meta' }, `Tracking since ${dayY(ach.trackingSince)}. Badges count only what nightly checks have verified.`) : null,
+        ach.trackingSince ? el('p', { class: 'meta' }, `Tracking since ${dayY(ach.trackingSince)}. Badges count only what daily checks have verified.`) : null,
         el('div', { class: 'badges' }, cat.map(b => badge(b, ach.players[k][b.id])))));
     }
     parts.push(el('div', { class: 'section wide' }, sectionHead('Machine breakdown'),
@@ -788,7 +788,7 @@
   // Line chart with labelled series, tap-for-value points and a data table alternative.
   function progressChart(ctx, ser, k) {
     if (!ser || ser.days.length < 2) {
-      return el('p', { class: 'card meta' }, `Charts start after two nightly checks.${ser && ser.days.length ? ` Tracking since ${dayY(ser.days[0])}.` : ''}`);
+      return el('p', { class: 'card meta' }, `Charts start after two daily checks.${ser && ser.days.length ? ` Tracking since ${dayY(ser.days[0])}.` : ''}`);
     }
     const metric = ['top5', 'points', 'rank'].includes(ctx.r.params.get('metric')) ? ctx.r.params.get('metric') : 'top5';
     const cmp = ctx.r.params.get('cmp') === '1';
@@ -940,10 +940,10 @@
       el('div', { class: 'chips', role: 'group', 'aria-label': 'Players' },
         [['crew', 'Crew']].concat(ctx.crew.map(k => [k, displayName(ctx, k)])).map(([k, l]) => el('button', { class: 'chip', type: 'button',
           'aria-pressed': String(who === k), onclick: () => replace('activity', null, { w: w === 'today' ? 'today' : null, who: k === 'crew' ? null : k }) }, l))),
-      el('p', { class: 'meta' }, `Grouped by nightly check (Eastern time). Nightly tracking started ${dayY(S.manifest.trackingSince || last)}; earlier items come from the old shoutout log, which recorded gains only.`));
+      el('p', { class: 'meta' }, `Grouped by day (Eastern time); scores are checked hourly while the arcade is open. Nightly tracking started ${dayY(S.manifest.trackingSince || last)}; earlier items come from the old shoutout log, which recorded gains only.`));
     const feed = el('div', { class: 'feed section wide' }, byDay.size ? [...byDay.entries()].map(([d, gs]) => el('div', { class: 'feedday' },
-      el('h3', {}, d === last ? `Last night · ${day(d)}` : dayY(d)), gs.map(g => eventCard(ctx, g))))
-      : el('p', { class: 'card meta' }, w === 'today' ? `No changes in the ${day(last)} check.` : 'No changes in the last 7 days.'));
+      el('h3', {}, d === last ? `Today · ${day(d)}` : dayY(d)), gs.map(g => eventCard(ctx, g))))
+      : el('p', { class: 'card meta' }, w === 'today' ? `No changes yet on ${day(last)}.` : 'No changes in the last 7 days.'));
     return [filters, feed];
   }
 
@@ -976,7 +976,7 @@
       g.font = '700 84px "Barlow Condensed"'; g.fillStyle = '#fff'; g.fillText(L.fmt(win.score), M + 48, 720);
       g.font = '400 30px "Work Sans"'; g.fillStyle = '#B2B6CF';
       g.fillText(win.otherName ? `Took #1 from ${win.otherName}` : 'Took #1', M + 48, 790);
-      g.fillText(`Seen in the ${day(win.day)} nightly check`, M + 48, 1020);
+      g.fillText(`Seen ${day(win.day)}`, M + 48, 1020);
     } else {
       const cov = L.coverage(ctx.period, ctx.crew, 5);
       round(M, 290, W - 2 * M, 400, 28); g.fillStyle = '#21232F'; g.fill(); g.strokeStyle = '#3B3F59'; g.lineWidth = 2; g.stroke();
@@ -1076,7 +1076,7 @@
     }
     if (seq !== S.renderSeq) return;
     renderChrome(ctx);
-    if (ctx.empty) { main.replaceChildren(el('p', { class: 'card meta wide' }, 'Waiting for scores. The first nightly check hasn\'t run yet.')); return; }
+    if (ctx.empty) { main.replaceChildren(el('p', { class: 'card meta wide' }, 'Waiting for scores. The first check hasn\'t run yet.')); return; }
     const views = { home: viewHome, machines: viewMachines, players: viewPlayers, leaderboard: viewLeaderboard, activity: viewActivity };
     let content;
     try { content = await views[ctx.r.view](ctx); }

@@ -251,5 +251,34 @@ class TestSeasons(unittest.TestCase):
         shutil.rmtree(repo)
 
 
+class TestLiveOnly(unittest.TestCase):
+    def test_hourly_check_skips_finished_seasons(self):
+        fake = q4_fake()
+        fake.add("Q1CODE", "Leaderboard Shad Q1 2027", "2027-01-01T11:00:00Z", "2027-04-01T03:59:00Z",
+                 [("Godzilla", "Oryan", 5), ("Jaws", "Faldez", 9)])
+        # Q4 2026 has ended by Jan 2, so the season counts as finished
+        fake.boards["Q4CODE"]["stop"] = "2027-01-01T10:59:00Z"
+        repo = make_repo(fake, seasons={"2026": {"Q4": "Q4CODE"}, "2027": {"Q1": "Q1CODE"}})
+        t0 = datetime(2027, 1, 2, 7, 7, tzinfo=timezone.utc)
+        P.run(repo, fetch=fake, now=t0, log=lambda *_: None)
+        asked = []
+
+        def counting(url):
+            asked.append(url)
+            return fake(url)
+        fake.boards["Q1CODE"]["scores"].append(("Jaws", "Oryan", 20))
+        P.run(repo, fetch=counting, now=t0 + timedelta(hours=14), log=lambda *_: None, live_only=True)
+        self.assertTrue(asked and all("Q4CODE" not in u for u in asked))
+        self.assertEqual(len(asked), 2)
+        m = json.load(open(repo / "data" / "manifest.json"))
+        s26 = next(s for s in m["seasons"] if s["id"] == "2026")
+        q4 = next(p for p in s26["periods"] if p["id"] == "Q4")
+        self.assertTrue(q4["kept"] and q4["status"] == "final")
+        self.assertTrue(s26["year"]["kept"])
+        q1 = json.load(open(repo / "data" / "2027" / "Q1.json"))
+        self.assertEqual(next(m for m in q1["machines"] if m["id"] == "jaws")["crew"]["ORYAN"][0], 1)
+        shutil.rmtree(repo)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6,7 +6,7 @@ Live site: https://ryanpereratv.github.io/crewboard/ · Old page: `/classic/`
 
 ## How it works
 
-1. Every night at about 2:07 a.m. Eastern, `.github/workflows/refresh.yml` runs the tests, then `python refresh.py`.
+1. `.github/workflows/refresh.yml` runs every hour while the arcade is open (weekdays 3 p.m.–2 a.m., Saturday and Sunday 11 a.m.–2 a.m., Eastern) and once at 2:07 a.m. Each run tests, then `python refresh.py`, which pulls only the current season: finished seasons are settled and never re-asked (`python refresh.py --full` rebuilds everything).
 2. `pipeline.py` reads `config.json`, checks each quarter's leaderboard name and dates against Stern, pulls the scores, validates them and writes everything into a staging folder.
 3. Only if the whole build validates, the files move into place and are committed together. If a quarter fails, the last good copy is kept and marked stale. If nothing valid can be built, nothing changes.
 4. `index.html` + `assets/` read the files in the visitor's browser. No server, no accounts.
@@ -22,7 +22,7 @@ Live site: https://ryanpereratv.github.io/crewboard/ · Old page: `/classic/`
 | `data/<season>/series.json`, `trends-<Q>.json` | Nightly history for charts and machine trends |
 | `data/<season>/achievements.json`, `awards.json`, `milestones.json` | Badges, quarter awards, crew milestones |
 | `data/events.json` | Overnight changes (last 120 days) plus the imported 2026 shoutout log |
-| `archive/<season>/<Q or Y>/<YYYY-MM-DD>.json` | One snapshot per period per Eastern day. Never deleted. |
+| `archive/<season>/<Q or Y>/<YYYY-MM-DD>.json` | One snapshot per period per Eastern day (the day's last check). Never deleted. |
 | `data.json`, `history.json` | The pre-2027 files, kept for `/classic/` |
 | `assets/logic.js` | All scoring rules used by the page (tested in Node) |
 | `assets/banners/<code>.webp` | Illustrated banners (1200×400) named by Stern's short title codes; listed in `ART_WEBP` in `assets/app.js` |

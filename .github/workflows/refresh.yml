@@ -2,11 +2,11 @@ name: Refresh scores
 
 on:
   schedule:
-    # GitHub schedules run in UTC, so both slots below are listed and the
-    # "Check time zone" step keeps only the one that is 2 a.m. in New York:
-    - cron: "7 6 * * *"   # 2:07 a.m. Eastern daylight time (spring/summer)
-    - cron: "7 7 * * *"   # 2:07 a.m. Eastern standard time (fall/winter)
-  workflow_dispatch:       # "Run workflow" button for an on-demand update
+    # Every hour at :07 (UTC). The "Decide" step turns that into New York time and runs
+    # during arcade hours (weekdays 3 p.m.-2 a.m., Sat and Sun 11 a.m.-2 a.m.) plus 2:07 a.m.
+    # Every run pulls only the current season; finished seasons are settled and never re-asked.
+    - cron: "7 * * * *"
+  workflow_dispatch:       # "Run workflow" button: runs now, any hour
 
 permissions:
   contents: write
@@ -19,15 +19,22 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - name: Check time zone
+      - name: Decide
         id: tz
         run: |
-          offset=$(TZ=America/New_York date +%z)
-          slot="${{ github.event.schedule }}"
-          if [ -z "$slot" ] || { [ "$slot" = "7 6 * * *" ] && [ "$offset" = "-0400" ]; } || { [ "$slot" = "7 7 * * *" ] && [ "$offset" = "-0500" ]; }; then
-            echo "go=true" >> "$GITHUB_OUTPUT"
+          hour=$((10#$(TZ=America/New_York date +%H)))
+          dow=$(TZ=America/New_York date +%u)          # 1 = Monday ... 7 = Sunday
+          # after midnight still counts as the previous evening's session
+          if [ "$hour" -lt 3 ]; then dow=$(( (dow + 5) % 7 + 1 )); fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$hour" -eq 2 ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"; echo "Nightly or manual run"
           else
-            echo "Not 2 a.m. in New York for this slot; skipping."
+            open=15; if [ "$dow" -ge 6 ]; then open=11; fi
+            if [ "$hour" -ge "$open" ] || [ "$hour" -lt 2 ]; then
+              echo "go=true" >> "$GITHUB_OUTPUT"; echo "Hourly check (arcade open)"
+            else
+              echo "Arcade closed at ${hour}:07 New York time; skipping."
+            fi
           fi
       - if: steps.tz.outputs.go == 'true'
         uses: actions/checkout@v4
