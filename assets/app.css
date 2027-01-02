@@ -288,7 +288,7 @@ body { background-color: var(--canvas);
 .scard { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .scard .head { border: 2px solid var(--outline); border-radius: 6px; overflow: hidden; background: var(--surface); color: inherit; text-decoration: none; display: block; }
 .scard .head:hover { border-color: var(--muted); text-decoration: none; }
-.banner-art { height: 64px; position: relative; background-color: var(--b1); background-size: cover; background-position: center; }
+.banner-art { height: 84px; position: relative; background-color: var(--b1); background-size: cover; background-position: center; }
 .banner-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(33,35,47,.9)); }
 .scard .ttl { display: flex; align-items: center; gap: 10px; padding: 10px 12px 12px; min-height: 56px; }
 .scard .ttl svg { flex: none; width: 26px; height: 26px; color: var(--warn); }
@@ -297,7 +297,7 @@ body { background-color: var(--canvas);
 .srow { display: grid; grid-template-columns: 38px minmax(0, 1fr); border-radius: 4px; overflow: hidden; min-height: 52px; color: inherit; text-decoration: none; }
 .srow .rk { display: grid; place-items: center; background: var(--surface); border-right: 2px solid var(--canvas); font: 600 14px/1 var(--f-body); }
 .srow .body { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px 8px 10px; background: var(--surface); }
-.srow .tile { width: 34px; height: 34px; border-radius: 3px; display: grid; place-items: center; font: 700 15px/1 var(--f-head); color: #fff; }
+.srow .ptile { width: 34px; height: 34px; border-radius: 3px; display: block; text-align: center; font: 700 15px/34px var(--f-head); color: #fff; }
 .srow .who { font: 600 13.5px/1.2 var(--f-body); text-transform: uppercase; letter-spacing: .02em; overflow-wrap: anywhere; }
 .srow .sc { font: 500 15px/1 var(--f-body); letter-spacing: .04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .srow.mine .rk, .srow.mine .body { background: #EE6A2E; color: #fff; }
@@ -307,7 +307,8 @@ body { background-color: var(--canvas);
 a.srow:hover .body { filter: brightness(1.12); }
 .scard .more { font: 700 12.5px/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--action); min-height: 36px; display: inline-flex; align-items: center; }
 .detail-banner { border-radius: 10px; overflow: hidden; border: 2px solid var(--outline); }
-.detail-banner .banner-art { height: 96px; }
+.detail-banner .banner-art { height: auto; aspect-ratio: 3 / 1; max-height: 240px; max-width: 100%; }
+.banner-art.art { background-size: cover; background-position: center; background-repeat: no-repeat; }
 
 /* motifs: colors come from --b1 (ground), --b2 (support), --b3 (accent) */
 .bn-rays { background-image: repeating-conic-gradient(from 0deg at 20% 120%, var(--b2) 0 6deg, transparent 6deg 14deg), radial-gradient(circle at 20% 120%, var(--b3), transparent 45%); }

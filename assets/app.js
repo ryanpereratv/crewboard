@@ -57,6 +57,9 @@
   }
   async function loadManifest() {
     S.manifest = await fetchJSON('data/manifest.json?t=' + Date.now(), { cache: 'no-store' });
+    // files kept from an earlier night on purpose (a failed or pending quarter) carry their own generation
+    S.kept = new Set(S.manifest.seasons.flatMap(s => s.periods.filter(p => p.stale).map(p => p.file)
+      .concat(s.year && s.year.stale ? [s.year.file] : [])));
     return S.manifest;
   }
   // Files are fetched by generation so one page never mixes two nights.
@@ -67,7 +70,7 @@
     if (S.files.has(key)) return S.files.get(key);
     const p = (async () => {
       let d = await fetchJSON(`${path}?g=${gen}`);
-      if (d.generation && d.generation !== gen) {
+      if (d.generation && d.generation !== gen && !(S.kept && S.kept.has(path))) {
         d = await fetchJSON(`${path}?g=${gen}&r=${Date.now()}`, { cache: 'reload' });
         if (d.generation && d.generation !== gen) S.mixed = true;
       }
@@ -205,7 +208,7 @@
     const words = PERIODS.slice(0, 4).map(q => { const p = periodEntry(scope.season, q); return `${q} ${STATUS_WORD[(p && p.status) || 'awaiting'].toLowerCase()}`; });
     const status = el('p', { class: 'pstatus' },
       el('span', {}, el('b', {}, periodName(scope.season, scope.q)), ' · ',
-        scope.q === 'Y' ? (e.status === 'final' ? 'Final' : 'Best score per player, all quarters so far') : STATUS_WORD[e.status]),
+        scope.q === 'Y' ? (e.status === 'final' ? 'Final' : 'Best score per player, all quarters so far') : (e.pendingFinal ? 'Ended' : STATUS_WORD[e.status])),
       el('span', {}, `Updated ${when(S.manifest.observedAt)}`),
       ageH > STALE_HOURS ? el('span', { class: 'stale', role: 'status' }, `No successful update for ${Math.floor(ageH)} hours`) : null,
       e.stale ? el('span', { class: 'stale' }, e.pendingFinal ? `Ended. Stern hasn't published the final standings yet, so this shows the ${day(e.lastGood)} pull` : `Showing the last good pull from ${day(e.lastGood)}`) : null,
@@ -396,11 +399,19 @@
     'the-uncanny-x-men': ['#0d1447', '#1e88e5', '#fbc02d', 'stripes'], 'transformers-more-than-meets-the-eye': ['#0d0d26', '#c62828', '#1e88e5', 'grid'],
     'venom': ['#000000', '#262626', '#e0e0e0', 'waves'],
   };
+  // Original illustrated banners (tools/banners.py), named by Stern's short title codes.
+  const ART = { 'aerosmith': 'ars', 'avengers-infinity-quest': 'aiq', 'batman-66': 'bat', 'deadpool': 'ded', 'dungeons-dragons': 'dnd', 'elvira-s-house-of-horrors': 'ehh', 'fallout': 'nuk', 'foo-fighters': 'foo', 'godzilla': 'zil', 'guardians-of-the-galaxy': 'grd', 'iron-maiden': 'mdn', 'james-bond-007': 'bnd', 'jaws': 'jws', 'john-wick': 'wck', 'jurassic-park': 'jrp', 'king-kong': 'skk', 'led-zeppelin': 'zep', 'metallica': 'met', 'pokemon': 'pok', 'rush': 'rsh', 'star-wars': 'sw', 'star-wars-fall-of-the-empire': 'sw2', 'stranger-things': 'str', 'teenage-mutant-ninja-turtles': 'tur', 'the-beatles': 'bbb', 'the-mandalorian': 'man', 'the-uncanny-x-men': 'xm2', 'transformers-more-than-meets-the-eye': 'tfg', 'venom': 'ven' };
   const MOTIFS = ['rays', 'stars', 'halftone', 'stripes', 'grid', 'waves', 'bolts'];
   function hash(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
   function bannerArt(m, cls) {
     const photo = S.manifest.machinePhotos && S.manifest.machinePhotos[m.id];
     if (photo) return el('div', { class: 'banner-art bn-photo' + (cls ? ' ' + cls : ''), style: { '--photo': `url("${encodeURI(photo)}")` }, role: 'img', 'aria-label': `${m.title} photo` });
+    if (ART[m.id]) {
+      const n = el('div', { class: 'banner-art art' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' });
+      n.style.backgroundImage = `url("assets/banners/${ART[m.id]}.svg")`;
+      if (BANNERS[m.id]) n.style.setProperty('--b1', BANNERS[m.id][0]);
+      return n;
+    }
     let b = BANNERS[m.id];
     if (!b) { const h = hash(m.id); const hue = h % 360; b = [`hsl(${hue} 60% 12%)`, `hsl(${(hue + 30) % 360} 65% 32%)`, `hsl(${(hue + 180) % 360} 80% 60%)`, MOTIFS[h % MOTIFS.length]]; }
     const n = el('div', { class: `banner-art bn-${b[3]}` + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' });
@@ -413,7 +424,7 @@
     const col = nameColor(key);
     const inner = [el('span', { class: 'rk num' }, String(rank)),
       el('span', { class: 'body' },
-        el('span', { class: 'tile', style: { background: col }, 'aria-hidden': 'true' }, L.initials(name)),
+        el('span', { class: 'ptile', style: { background: col }, 'aria-hidden': 'true' }, L.initials(name)),
         el('span', { class: 'who', style: { color: col } }, name, q ? el('span', { class: 'meta', style: { textTransform: 'none' } }, ` · ${q}`) : null,
           isCrew(key) && !mine ? el('span', { class: 'sr' }, ' (crew)') : null),
         el('span', { class: 'sc' }, L.fmt(score)))];
@@ -1104,7 +1115,7 @@
   setInterval(async () => {
     try {
       const m = await fetchJSON('data/manifest.json?t=' + Date.now(), { cache: 'no-store' });
-      if (S.manifest && m.generation !== S.manifest.generation) { S.manifest = m; render({ keepScroll: true }); }
+      if (S.manifest && m.generation !== S.manifest.generation) { await loadManifest(); render({ keepScroll: true }); }
     } catch (e) { /* offline: keep what is shown */ }
   }, 15 * 60 * 1000);
 })();
