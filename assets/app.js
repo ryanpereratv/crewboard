@@ -104,9 +104,8 @@
 
   function resolveScope(params) {
     let season = params.get('season'), q = (params.get('q') || '').toUpperCase();
-    if (season && q && available(season, q)) { store('cb-scope', season + '|' + q); return { season, q, explicit: true }; }
-    const saved = (recall('cb-scope') || '').split('|');
-    if (saved.length === 2 && available(saved[0], saved[1])) return { season: saved[0], q: saved[1] };
+    if (season && q && available(season, q)) return { season, q, explicit: true };
+    // no period in the link: always open on the latest quarter (links inside the site carry their period)
     const l = S.manifest.latest;
     return l ? { season: l.season, q: l.period } : null;
   }
@@ -193,14 +192,14 @@
         const word = q === 'Y' ? (e ? (e.status === 'final' ? 'Final' : 'So far') : 'Not available') : STATUS_WORD[(e && e.status) || 'awaiting'];
         return el('button', { class: 'pbtn', type: 'button', disabled: !ok, 'aria-pressed': String(scope.q === q),
           'aria-label': `${q === 'Y' ? 'Year' : q} ${scope.season}, ${word}`, title: word,
-          onclick: () => { scope.q = q; store('cb-scope', scope.season + '|' + q); replace(ctx.r.view, ctx.r.id, keepParams(ctx)); } },
+          onclick: () => { scope.q = q; replace(ctx.r.view, ctx.r.id, keepParams(ctx)); } },
         q === 'Y' ? 'Year' : q);
       }),
       el('label', { class: 'sr', for: 'season-select' }, 'Season'),
       el('select', { class: 'yearsel', id: 'season-select', onchange: ev => {
         const s = ev.target.value;
         const q = available(s, scope.q) ? scope.q : (seasonInfo(s).periods.filter(p => p.file).pop() || {}).id;
-        scope = { season: s, q }; store('cb-scope', s + '|' + q); replace(ctx.r.view, ctx.r.id, keepParams(ctx));
+        scope = { season: s, q }; replace(ctx.r.view, ctx.r.id, keepParams(ctx));
       } }, seasons.map(s => el('option', { value: s.id, selected: s.id === scope.season }, s.id))));
     const observed = new Date(S.manifest.observedAt);
     const ageH = (Date.now() - observed.getTime()) / 36e5;
