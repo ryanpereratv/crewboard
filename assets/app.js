@@ -154,7 +154,9 @@
     }
     const crew = S.manifest.crew;
     const table = L.pointsTable(period);
-    return { r, entry, period, fallback, events: (events && events.events) || [], crew, table, season: seasonInfo(scope.season) };
+    const season = seasonInfo(scope.season);
+    const showQ = scope.q === 'Y' && new Set(period.machines.flatMap(m => m.rows.map(r => r[3]).filter(Boolean))).size > 1;
+    return { r, entry, period, fallback, showQ, events: (events && events.events) || [], crew, table, season };
   }
   const crewIndex = k => Math.max(0, S.manifest.crew.indexOf(k));
   const isCrew = k => S.manifest.crew.includes(k);
@@ -410,7 +412,7 @@
     const inner = [el('span', { class: 'rk num' }, String(rank)),
       el('span', { class: 'body' },
         el('span', { class: 'ptile', style: { background: col }, 'aria-hidden': 'true' }, L.initials(name)),
-        el('span', { class: 'who', style: { color: col } }, name, q ? el('span', { class: 'meta', style: { textTransform: 'none' } }, ` · ${q}`) : null,
+        el('span', { class: 'who', style: { color: col } }, name, q && ctx.showQ ? el('span', { class: 'meta', style: { textTransform: 'none' } }, ` · ${q}`) : null,
           isCrew(key) && !mine ? el('span', { class: 'sr' }, ' (crew)') : null),
         el('span', { class: 'sc' }, L.fmt(score)))];
     return isCrew(key) ? el('a', { class: 'srow' + (mine ? ' mine' : ''), href: playerLink(key), 'aria-label': `#${rank} ${name}, crew, ${L.fmt(score)}` }, inner)
@@ -775,7 +777,7 @@
       pr.machines.length ? el('div', { class: 'list scroll' }, el('table', { class: 'tbl' },
         el('thead', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Machine'), el('th', { class: 'r' }, 'Score'), el('th', { class: 'r' }, 'Points'))),
         el('tbody', {}, pr.machines.map(x => el('tr', {}, el('td', { class: 'rk' }, String(x.rank)),
-          el('td', {}, el('a', { href: machineLink(x.m) }, x.m.title), x.q ? el('span', { class: 'meta' }, ` · ${x.q}`) : null, ' ', el('span', { class: `dot bg-${x.status}`, 'aria-hidden': 'true' })),
+          el('td', {}, el('a', { href: machineLink(x.m) }, x.m.title), x.q && ctx.showQ ? el('span', { class: 'meta' }, ` · ${x.q}`) : null, ' ', el('span', { class: `dot bg-${x.status}`, 'aria-hidden': 'true' })),
           el('td', { class: 'r num' }, L.fmt(x.score)), el('td', { class: 'r num' }, x.points ? String(x.points) : '–'))))))
         : el('p', { class: 'card meta' }, 'No listed scores this period.')));
     parts.push(el('div', { class: 'section wide' }, el('div', { class: 'chips' },
@@ -915,7 +917,7 @@
         el('span', { class: 'ptsv num' }, String(p.points), el('small', {}, 'points'))),
       isOpen ? el('div', { class: 'lbplaces', id: rowId + '-p' },
         p.placements.map(x => el('div', { class: 'pl' }, el('span', { class: 'num', style: { color: 'var(--select)', fontWeight: 600 } }, `#${x.rank}`),
-          el('a', { href: machineLink({ id: x.id }), style: { color: 'var(--text)', overflowWrap: 'anywhere' } }, x.title, x.q ? el('span', { class: 'meta' }, ` · ${x.q}`) : null),
+          el('a', { href: machineLink({ id: x.id }), style: { color: 'var(--text)', overflowWrap: 'anywhere' } }, x.title, x.q && ctx.showQ ? el('span', { class: 'meta' }, ` · ${x.q}`) : null),
           el('span', { class: 'r num' }, `${L.fmt(x.score)} · ${x.points} pt`))),
         crew ? el('div', { class: 'pl' }, el('span'), el('a', { href: playerLink(p.key) }, `Open ${p.name}'s profile`), el('span')) : null) : null);
   }
