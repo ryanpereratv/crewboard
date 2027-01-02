@@ -85,3 +85,5 @@ Screenshots are in `docs/screenshots/`.
 - Q4 2026: Stern never served final standings (its feed returned 404 after the close), so the last check before the close (Jan 1, 2:07 a.m.) stands as the final result, labeled that way on the page.
 - The site always opens on the latest quarter; quarter labels in the year view show only once it spans two quarters.
 - Illustrated banners supplied by Ryan (`assets/banners/<code>.webp`); Play next removed from Home; pages are marked noindex.
+- Profiles for the top 25 on the location leaderboard (current standings only; no timeline, badges or visit counts for non-crew, and their extra positions are kept out of the archive). Crew profiles add "Days at Leaderboard Shad": days a crew top-100 score improved or first appeared.
+- Stern served Q4 2026's final standings on Jan 2; they matched the last check before close, and Q4 awards were recalculated from them.

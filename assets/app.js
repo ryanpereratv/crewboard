@@ -154,11 +154,14 @@
     }
     const crew = S.manifest.crew;
     const table = L.pointsTable(period);
+    PROFILED = new Set(period.profiled || []);
     const season = seasonInfo(scope.season);
     const showQ = scope.q === 'Y' && new Set(period.machines.flatMap(m => m.rows.map(r => r[3]).filter(Boolean))).size > 1;
     return { r, entry, period, fallback, showQ, events: (events && events.events) || [], crew, table, season };
   }
   const crewIndex = k => Math.max(0, S.manifest.crew.indexOf(k));
+  let PROFILED = new Set();
+  const hasProfile = k => isCrew(k) || PROFILED.has(k);
   const isCrew = k => S.manifest.crew.includes(k);
   function displayName(ctx, k) {
     const t = ctx.table.find(p => p.key === k);
@@ -262,12 +265,13 @@
       case 'climb': return [el('b', {}, who), ` climbed from #${e.prevRank} to #${e.rank} on `, el('b', {}, m)];
       case 'personal_best': return [el('b', {}, who), ' set a personal best on ', el('b', {}, m), `: ${L.fmt(e.score)}`];
       case 'pass': return [el('b', {}, who), ' passed ', el('b', {}, e.otherName || e.other), ' on ', el('b', {}, m), ` (now #${e.rank})`];
+      case 'new_listing': return [el('b', {}, who), ' got listed on ', el('b', {}, m), ` at #${e.rank}`];
       case 'new_machine': return ['New machine at the location: ', el('b', {}, m)];
       default: return [who, ' ', e.kind, ' ', m];
     }
   }
-  const PRIORITY = { new_number_one: 0, lost_top5: 1, new_top5: 2, climb: 3, pass: 4, personal_best: 5, new_machine: 6 };
-  const ICON = { new_number_one: '#1', lost_top5: '↓', new_top5: '5', climb: '↑', pass: '»', personal_best: 'PB', new_machine: '+' };
+  const PRIORITY = { new_number_one: 0, lost_top5: 1, new_top5: 2, climb: 3, pass: 4, personal_best: 5, new_listing: 6, new_machine: 7 };
+  const ICON = { new_number_one: '#1', lost_top5: '↓', new_top5: '5', climb: '↑', pass: '»', personal_best: 'PB', new_listing: '+', new_machine: '+' };
 
   // Combine related changes for one player on one machine in one check into one card.
   function groupEvents(evs) {
@@ -415,7 +419,7 @@
         el('span', { class: 'who', style: { color: col } }, name, q && ctx.showQ ? el('span', { class: 'meta', style: { textTransform: 'none' } }, ` · ${q}`) : null,
           isCrew(key) && !mine ? el('span', { class: 'sr' }, ' (crew)') : null),
         el('span', { class: 'sc' }, L.fmt(score)))];
-    return isCrew(key) ? el('a', { class: 'srow' + (mine ? ' mine' : ''), href: playerLink(key), 'aria-label': `#${rank} ${name}, crew, ${L.fmt(score)}` }, inner)
+    return hasProfile(key) ? el('a', { class: 'srow' + (mine ? ' mine' : ''), href: playerLink(key), 'aria-label': `#${rank} ${name}${isCrew(key) ? ', crew' : ''}, ${L.fmt(score)}` }, inner)
       : el('div', { class: 'srow' + (mine ? ' mine' : '') }, inner);
   }
   const trophy = () => el('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
@@ -733,7 +737,9 @@
     const name = displayName(ctx, k);
     const pr = L.playerProfile(ctx.period, k, ctx.table);
     const back = el('a', { class: 'back', href: href('players') }, '‹ Players');
-    if (!pr.listed && !isCrew(k)) return [el('div', { class: 'section wide' }, back, el('p', { class: 'card meta' }, `${name} has no listed scores in ${periodName(scope.season, scope.q)}.`))];
+    if (!hasProfile(k)) return [el('div', { class: 'section wide' }, back, el('p', { class: 'card meta' },
+      `Profiles cover the crew and the top 25 on the location leaderboard. ${name} isn't in the top 25 for ${periodName(scope.season, scope.q)}.`))];
+    if (!isCrew(k)) return guestProfile(ctx, k, name, pr, back);
     const [series, ach] = await Promise.all([optional(ctx.season.series), optional(ctx.season.achievements)]);
     const ser = series && series.periods && series.periods[scope.q];
     const ps = ser && ser.players[k];
@@ -750,7 +756,9 @@
       tile(pr.averageRank == null ? '–' : pr.averageRank.toFixed(1), 'Average rank', pr.listed ? `Over ${L.plural(pr.listed, 'listed result')}` : ''),
       tile(String(pr.billions), 'Billion scores', '1,000,000,000 or more'),
       tile(bestRank ? `#${bestRank[0]}` : '–', 'Best observed location rank', bestRank ? `On ${day(bestRank[1])}` : 'Needs nightly history'),
-      tile(ps ? String(ps.uniqueTop5.length) : '–', 'Machines held since tracking', ps ? `Personal bests seen: ${improvements}` : 'Needs nightly history'));
+      tile(ps ? String(ps.uniqueTop5.length) : '–', 'Machines held since tracking', ps ? `Personal bests seen: ${improvements}` : 'Needs daily history'),
+      tile(ps && ps.activeDays != null ? String(ps.activeDays) : '–', `Days at ${S.manifest.location.name}`,
+        ps && ps.activeDays != null ? `Days a top-100 score improved or appeared, since ${day(ser.days[0])}${ps.lastActive ? `; last ${day(ps.lastActive)}` : ''}` : 'Needs daily history'));
     const parts = [head, el('div', { class: 'section wide' }, tiles)];
     if (isCrew(k)) {
       const hist = await quarterHistory();
@@ -775,7 +783,7 @@
     }
     parts.push(el('div', { class: 'section wide' }, sectionHead('Machine breakdown'),
       pr.machines.length ? el('div', { class: 'list scroll' }, el('table', { class: 'tbl' },
-        el('thead', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Machine'), el('th', { class: 'r' }, 'Score'), el('th', { class: 'r' }, 'Points'))),
+        el('thead', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Machine'), el('th', { class: 'r' }, 'Score'), el('th', { class: 'r', title: 'Points' }, 'Pts'))),
         el('tbody', {}, pr.machines.map(x => el('tr', {}, el('td', { class: 'rk' }, String(x.rank)),
           el('td', {}, el('a', { href: machineLink(x.m) }, x.m.title), x.q && ctx.showQ ? el('span', { class: 'meta' }, ` · ${x.q}`) : null, ' ', el('span', { class: `dot bg-${x.status}`, 'aria-hidden': 'true' })),
           el('td', { class: 'r num' }, L.fmt(x.score)), el('td', { class: 'r num' }, x.points ? String(x.points) : '–'))))))
@@ -783,6 +791,30 @@
     parts.push(el('div', { class: 'section wide' }, el('div', { class: 'chips' },
       ctx.crew.filter(o => o !== k).map(o => el('a', { class: 'chip', href: href('players', 'compare', { a: k, b: o }) }, `Compare with ${displayName(ctx, o)}`)))));
     return parts;
+  }
+
+  // Players outside the crew: current standings only. No timeline, badges or visit history by design.
+  function guestProfile(ctx, k, name, pr, back) {
+    const tiles = el('div', { class: 'tiles' },
+      tile(String(pr.ones), '#1s'), tile(String(pr.top5), 'Top 5s'), tile(String(pr.top10), 'Top 10s'),
+      tile(`${pr.listed} / ${pr.activeMachines}`, 'Machines listed'),
+      tile(pr.averageRank == null ? '–' : pr.averageRank.toFixed(1), 'Average rank', pr.listed ? `Over ${L.plural(pr.listed, 'listed result')}` : ''),
+      tile(String(pr.billions), 'Billion scores', '1,000,000,000 or more'));
+    return [el('div', { class: 'section wide' }, back,
+        el('div', { style: { display: 'flex', gap: '14px', alignItems: 'center' } }, avatar(k, name, true),
+          el('div', {}, el('h2', {}, name), el('p', { class: 'meta' },
+            pr.entry ? `#${pr.entry.pos} at ${S.manifest.location.name} · ${L.plural(pr.entry.points, 'point')}` : 'Unranked', ` · ${periodName(scope.season, scope.q)}`)))),
+      el('div', { class: 'section wide' }, tiles,
+        el('p', { class: 'meta' }, 'Profiles outside the crew show current standings only.')),
+      el('div', { class: 'section wide' }, sectionHead('Machine breakdown'),
+        pr.machines.length ? el('div', { class: 'list scroll' }, el('table', { class: 'tbl' },
+          el('thead', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Machine'), el('th', { class: 'r' }, 'Score'), el('th', { class: 'r', title: 'Points' }, 'Pts'))),
+          el('tbody', {}, pr.machines.map(x => el('tr', {}, el('td', { class: 'rk' }, String(x.rank)),
+            el('td', {}, el('a', { href: machineLink(x.m) }, x.m.title), x.q && ctx.showQ ? el('span', { class: 'meta' }, ` · ${x.q}`) : null),
+            el('td', { class: 'r num' }, L.fmt(x.score)), el('td', { class: 'r num' }, x.points ? String(x.points) : '–'))))))
+          : el('p', { class: 'card meta' }, 'No listed scores this period.')),
+      el('div', { class: 'section wide' }, el('div', { class: 'chips' },
+        ctx.crew.map(o => el('a', { class: 'chip', href: href('players', 'compare', { a: o, b: k }) }, `Compare with ${displayName(ctx, o)}`))))];
   }
 
   // Line chart with labelled series, tap-for-value points and a data table alternative.
@@ -839,7 +871,7 @@
   }
 
   function compare(ctx) {
-    const pool = [...new Set(ctx.crew.concat(ctx.table.map(p => p.key)))];
+    const pool = [...new Set(ctx.crew.concat(ctx.table.filter(p => hasProfile(p.key)).map(p => p.key)))];
     let a = (ctx.r.params.get('a') || ctx.crew[0]).toUpperCase();
     let b = (ctx.r.params.get('b') || ctx.crew[1]).toUpperCase();
     const pick = (id, val, other) => el('div', { class: 'field' }, el('label', { for: id }, id === 'cmp-a' ? 'Player' : 'Against'),
@@ -919,7 +951,7 @@
         p.placements.map(x => el('div', { class: 'pl' }, el('span', { class: 'num', style: { color: 'var(--select)', fontWeight: 600 } }, `#${x.rank}`),
           el('a', { href: machineLink({ id: x.id }), style: { color: 'var(--text)', overflowWrap: 'anywhere' } }, x.title, x.q && ctx.showQ ? el('span', { class: 'meta' }, ` · ${x.q}`) : null),
           el('span', { class: 'r num' }, `${L.fmt(x.score)} · ${x.points} pt`))),
-        crew ? el('div', { class: 'pl' }, el('span'), el('a', { href: playerLink(p.key) }, `Open ${p.name}'s profile`), el('span')) : null) : null);
+        hasProfile(p.key) ? el('div', { class: 'pl' }, el('span'), el('a', { href: playerLink(p.key) }, `Open ${p.name}'s profile`), el('span')) : null) : null);
   }
 
   // ---------------------------------------------------------------- Activity

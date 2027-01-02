@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
- "generation": "20270102T070042Z",
- "observedAt": "2027-01-02T07:00:42.352463+00:00",
+ "generation": "20270102T134212Z",
+ "observedAt": "2027-01-02T13:42:12.327490+00:00",
  "localDay": "2027-01-02",
  "location": {
   "id": 15594,
@@ -60,19 +60,14 @@
      "start": "2026-10-01T01:01:00+00:00",
      "stop": "2027-01-01T10:59:00+00:00",
      "machines": 29,
-     "stale": true,
-     "lastGood": "2027-01-01",
-     "pendingFinal": true,
      "trends": "data/2026/trends-Q4.json",
      "kept": true
     }
    ],
    "year": {
     "file": "data/2026/Y.json",
-    "stale": true,
-    "lastGood": "2027-01-01",
-    "kept": true,
-    "status": "final"
+    "status": "final",
+    "kept": true
    },
    "series": "data/2026/series.json",
    "milestones": "data/2026/milestones.json",

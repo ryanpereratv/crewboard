@@ -167,8 +167,27 @@ def group_rows(rows, aliases=None):
     return machines
 
 
+PROFILED = 25   # non-crew players with full profiles: the top 25 of the location leaderboard
+
+
+def profiled_keys(machines: dict, crew: list[str]) -> list[str]:
+    """Top PROFILED players by location points (ties at the cutoff included), crew first."""
+    compact = {"machines": [{"rows": [[r[0], r[1], r[2]] for r in m["rows"][:10]], "crew": {}} for m in machines.values()]}
+    table = points_table(compact)
+    if not table:
+        return list(crew)
+    cut = table[min(PROFILED, len(table)) - 1]["pos"]
+    return list(crew) + [p["key"] for p in table if p["pos"] <= cut and p["key"] not in crew]
+
+
 def build_period(machines: dict, crew: list[str], extra: dict) -> dict:
-    """Compact public record of one period (quarter or year) from full ranked rows."""
+    """Compact public record of one period (quarter or year) from full ranked rows.
+
+    Keeps the top 10 per machine, every crew position, and (in `more`) the positions below
+    10th of the top-25 leaderboard players, so their profiles can show every machine.
+    """
+    profiled = profiled_keys(machines, crew)
+    others = set(profiled) - set(crew)
     out_machines = []
     players = set()
     capped = 0
@@ -181,16 +200,24 @@ def build_period(machines: dict, crew: list[str], extra: dict) -> dict:
         top = []
         for r in rows[:MAX_RANK]:
             top.append([r[0], r[1], r[2]] + ([r[3]] if r[3] else []))
-        cm = {}
+        cm, more = {}, {}
         for i, r in enumerate(rows):
             if r[0] in crew and r[0] not in cm:
                 cm[r[0]] = [i + 1, r[2]] + ([r[3]] if r[3] else [])
+            elif i >= MAX_RANK and r[0] in others and r[0] not in more:
+                more[r[0]] = [i + 1, r[2]] + ([r[3]] if r[3] else [])
         out_machines.append({
             "id": mid, "title": m["title"], "listed": len(rows), "capped": bool(is_capped),
-            "rows": top, "crew": cm,
+            "rows": top, "crew": cm, "more": more,
         })
     return {"schemaVersion": SCHEMA, **extra, "listedPlayers": len(players),
-            "cappedMachines": capped, "machines": out_machines}
+            "cappedMachines": capped, "profiled": profiled, "machines": out_machines}
+
+
+def for_archive(period: dict) -> dict:
+    """Snapshots keep no non-crew positions beyond the top 10: no history of other people's play."""
+    return {**period, "profiled": None,
+            "machines": [{k: v for k, v in m.items() if k != "more"} for m in period["machines"]]}
 
 
 def build_year(quarter_rows: dict[str, list]) -> dict:
@@ -350,6 +377,8 @@ def derive_events(snaps: list[dict], crew: list[str]) -> list[dict]:
                     prior = best.get((mid, k))
                     if prior is not None and c[1] > prior:
                         ev("personal_best", m, k, rank=crk, prevRank=prk, score=c[1], prevScore=prior)
+                    elif prior is None:
+                        ev("new_listing", m, k, rank=crk, score=c[1])
                     if prior is None or c[1] > prior:
                         best[(mid, k)] = c[1]
             # changed #1
@@ -819,7 +848,7 @@ def run(root: Path, fetch=http_fetch, now: datetime | None = None, log=print, li
                 existing = sorted(adir.glob("*.json")) if adir.exists() else []
                 last_snap = load(existing[-1]) if existing else None
                 if meta["status"] == "active" or not last_snap or last_snap.get("status") != "final":
-                    dump(stage / "archive" / season / q / f"{local_day}.json", period)
+                    dump(stage / "archive" / season / q / f"{local_day}.json", for_archive(period))
                 summary["periods"].append(f"{season} {q} {meta['status']}: {len(period['machines'])} machines")
             except (Unverified, Quarantine, ConnectionError) as e:
                 summary["warnings"].append(str(e))
@@ -877,7 +906,7 @@ def run(root: Path, fetch=http_fetch, now: datetime | None = None, log=print, li
             ex = sorted(ydir.glob("*.json")) if ydir.exists() else []
             last = load(ex[-1]) if ex else None
             if not season_final or not last or last.get("status") != "final":
-                dump(stage / "archive" / season / "Y" / f"{local_day}.json", year)
+                dump(stage / "archive" / season / "Y" / f"{local_day}.json", for_archive(year))
 
     # merge staged snapshots over the archive view for derivations (archive itself moves at publish)
     def snaps_with_stage(season, period):
@@ -910,6 +939,15 @@ def run(root: Path, fetch=http_fetch, now: datetime | None = None, log=print, li
                     awards[p["id"]] = {**awards_for(snaps, evs, crew, p["start"]), "frozen": True}
             elif snaps:
                 awards.pop(p["id"], None)
+        # crew days at the location: days a crew score improved or appeared (crew only, by design)
+        for pid, ser in series.items():
+            for k in crew:
+                days = sorted({e["day"] for e in season_events if e["player"] == k
+                               and e["kind"] in ("personal_best", "new_listing")
+                               and (pid == "Y" or e["period"] == pid)})
+                if k in ser["players"]:
+                    ser["players"][k]["activeDays"] = len(days)
+                    ser["players"][k]["lastActive"] = days[-1] if days else None
         events_all += season_events
         tracked = series and min((s["days"][0] for s in series.values() if s["days"]), default=None)
         dump(stage / "data" / season / "series.json", {"generation": generation, "trackingSince": tracked,

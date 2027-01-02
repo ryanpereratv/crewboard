@@ -18,7 +18,7 @@ Live site: https://ryanpereratv.github.io/crewboard/ · Old page: `/classic/`
 | `config.json` | Location, crew list and each quarter's Stern leaderboard code |
 | `pipeline.py`, `refresh.py` | The nightly build (`refresh.py` is the entry point) |
 | `data/manifest.json` | What exists: seasons, quarters and their status, update time, generation id |
-| `data/<season>/<Q>.json`, `Y.json` | Standings: top 10 per machine plus every crew position, listed counts |
+| `data/<season>/<Q>.json`, `Y.json` | Standings: top 10 per machine, every crew position, every position of the top-25 leaderboard players (for their profiles), listed counts |
 | `data/<season>/series.json`, `trends-<Q>.json` | Nightly history for charts and machine trends |
 | `data/<season>/achievements.json`, `awards.json`, `milestones.json` | Badges, quarter awards, crew milestones |
 | `data/events.json` | Overnight changes (last 120 days) plus the imported 2026 shoutout log |

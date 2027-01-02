@@ -16,7 +16,7 @@
     for (let i = 0; i < m.rows.length; i++) {
       if (m.rows[i][0] === key) return { rank: i + 1, score: m.rows[i][2], q: m.rows[i][3] || null, name: m.rows[i][1] };
     }
-    const c = m.crew && m.crew[key];
+    const c = (m.crew && m.crew[key]) || (m.more && m.more[key]);
     return c ? { rank: c[0], score: c[1], q: c[2] || null, name: key } : null;
   }
 
