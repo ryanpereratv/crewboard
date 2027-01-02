@@ -288,11 +288,12 @@ body { background-color: var(--canvas);
 .scard { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .scard .head { border: 2px solid var(--outline); border-radius: 6px; overflow: hidden; background: var(--surface); color: inherit; text-decoration: none; display: block; }
 .scard .head:hover { border-color: var(--muted); text-decoration: none; }
-.banner-art { height: 84px; position: relative; background-color: var(--b1); background-size: cover; background-position: center; }
+.banner-art { height: 96px; position: relative; background-color: var(--b1); background-size: cover; background-position: center; }
 .banner-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(33,35,47,.9)); }
-.scard .ttl { display: flex; align-items: center; gap: 10px; padding: 10px 12px 12px; min-height: 56px; }
+.scard .ttl { display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 66px; }
 .scard .ttl svg { flex: none; width: 26px; height: 26px; color: var(--warn); }
-.scard .ttl span { font: 700 22px/1.05 var(--f-head); text-transform: uppercase; overflow-wrap: anywhere; }
+.scard .ttl > span:not(.pill) { font: 700 21px/1.05 var(--f-head); text-transform: uppercase; overflow-wrap: anywhere; min-width: 0;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .scard .ttl .pill { margin-left: auto; font-size: 11px; }
 .srow { display: grid; grid-template-columns: 38px minmax(0, 1fr); border-radius: 4px; overflow: hidden; min-height: 52px; color: inherit; text-decoration: none; }
 .srow .rk { display: grid; place-items: center; background: var(--surface); border-right: 2px solid var(--canvas); font: 600 14px/1 var(--f-body); }

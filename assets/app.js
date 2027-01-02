@@ -401,6 +401,8 @@
   };
   // Original illustrated banners (tools/banners.py), named by Stern's short title codes.
   const ART = { 'aerosmith': 'ars', 'avengers-infinity-quest': 'aiq', 'batman-66': 'bat', 'deadpool': 'ded', 'dungeons-dragons': 'dnd', 'elvira-s-house-of-horrors': 'ehh', 'fallout': 'nuk', 'foo-fighters': 'foo', 'godzilla': 'zil', 'guardians-of-the-galaxy': 'grd', 'iron-maiden': 'mdn', 'james-bond-007': 'bnd', 'jaws': 'jws', 'john-wick': 'wck', 'jurassic-park': 'jrp', 'king-kong': 'skk', 'led-zeppelin': 'zep', 'metallica': 'met', 'pokemon': 'pok', 'rush': 'rsh', 'star-wars': 'sw', 'star-wars-fall-of-the-empire': 'sw2', 'stranger-things': 'str', 'teenage-mutant-ninja-turtles': 'tur', 'the-beatles': 'bbb', 'the-mandalorian': 'man', 'the-uncanny-x-men': 'xm2', 'transformers-more-than-meets-the-eye': 'tfg', 'venom': 'ven' };
+  // Illustrated WebP banners supplied by Ryan; the rest use the drawn SVGs.
+  const ART_WEBP = new Set(['met', 'dnd', 'pok', 'sw2', 'skk', 'nuk', 'tfg', 'jrp', 'ded', 'aiq', 'str', 'tur', 'bat', 'rsh', 'zep', 'zil', 'man', 'mdn', 'grd', 'sw', 'ars', 'ehh', 'bbb', 'bnd', 'foo', 'jws', 'ven']);
   const MOTIFS = ['rays', 'stars', 'halftone', 'stripes', 'grid', 'waves', 'bolts'];
   function hash(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
   function bannerArt(m, cls) {
@@ -408,7 +410,7 @@
     if (photo) return el('div', { class: 'banner-art bn-photo' + (cls ? ' ' + cls : ''), style: { '--photo': `url("${encodeURI(photo)}")` }, role: 'img', 'aria-label': `${m.title} photo` });
     if (ART[m.id]) {
       const n = el('div', { class: 'banner-art art' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' });
-      n.style.backgroundImage = `url("assets/banners/${ART[m.id]}.svg")`;
+      n.style.backgroundImage = `url("assets/banners/${ART[m.id]}.${ART_WEBP.has(ART[m.id]) ? 'webp' : 'svg'}")`;
       if (BANNERS[m.id]) n.style.setProperty('--b1', BANNERS[m.id][0]);
       return n;
     }
@@ -443,7 +445,7 @@
     if (!rows.length) rows.push(el('p', { class: 'card meta' }, 'No scores yet.'));
     return el('section', { class: 'scard', 'data-title': m.title.toLowerCase(), 'data-st': st, 'aria-label': `${m.title} high scores` },
       el('a', { class: 'head', href: machineLink(m) }, bannerArt(m),
-        el('span', { class: 'ttl' }, trophy(), el('span', {}, m.title), statusPill(st))),
+        el('span', { class: 'ttl' }, trophy(), el('span', { title: m.title }, m.title), statusPill(st))),
       rows,
       el('a', { class: 'more', href: machineLink(m) }, 'Full leaderboard'));
   }

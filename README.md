@@ -25,7 +25,8 @@ Live site: https://ryanpereratv.github.io/crewboard/ · Old page: `/classic/`
 | `archive/<season>/<Q or Y>/<YYYY-MM-DD>.json` | One snapshot per period per Eastern day. Never deleted. |
 | `data.json`, `history.json` | The pre-2027 files, kept for `/classic/` |
 | `assets/logic.js` | All scoring rules used by the page (tested in Node) |
-| `assets/banners/<code>.svg`, `tools/banners.py` | Original machine banner illustrations, named by Stern's short title codes. Run `python tools/banners.py` to redraw. A photo in `config.json` `machinePhotos` overrides one. |
+| `assets/banners/<code>.webp` | Illustrated banners (1200×400) named by Stern's short title codes; listed in `ART_WEBP` in `assets/app.js` |
+| `assets/banners/<code>.svg`, `tools/banners.py` | Drawn fallback banners for machines without an illustration (`python tools/banners.py` redraws them). A photo in `config.json` `machinePhotos` overrides either. |
 
 ## Tests
 
