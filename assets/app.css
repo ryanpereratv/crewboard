@@ -170,11 +170,11 @@ a.chip:hover { text-decoration: none; border-color: var(--muted); }
 
 /* stats */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.tile { background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r); padding: 14px 16px; min-width: 0; }
+.tile { container-type: inline-size; background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r); padding: 14px 16px; min-width: 0; }
 .tile .v { font: 700 34px/1 var(--f-head); color: var(--select); }
 .tile .k { font-size: 14px; margin-top: 4px; overflow-wrap: anywhere; }
 .tile .d { overflow-wrap: anywhere; }
-.tile .v { white-space: nowrap; overflow-wrap: normal; font-size: clamp(20px, 6.4vw, 34px); }
+.tile .v { white-space: nowrap; overflow-wrap: normal; font-size: clamp(18px, 14cqi, 34px); }
 .tile .d { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 
 /* leaderboard */
@@ -273,6 +273,7 @@ details.howto div { padding: 0 14px 14px; font-size: 14px; color: var(--muted); 
   main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; column-gap: 24px; }
   main > .wide { grid-column: 1 / -1; }
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .section:not(.wide) .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .positions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sheet-bg { place-items: center; }
   .sheet { border-radius: 16px; }
@@ -308,7 +309,7 @@ body { background-color: var(--canvas);
 a.srow:hover .body { filter: brightness(1.12); }
 .scard .more { font: 700 12.5px/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--action); min-height: 36px; display: inline-flex; align-items: center; }
 .detail-banner { border-radius: 10px; overflow: hidden; border: 2px solid var(--outline); }
-.detail-banner .banner-art { height: auto; aspect-ratio: 3 / 1; max-height: 240px; max-width: 100%; }
+.detail-banner .banner-art { width: 100%; height: auto; aspect-ratio: 3 / 1; }
 .banner-art.art { background-size: cover; background-position: center; background-repeat: no-repeat; }
 
 /* motifs: colors come from --b1 (ground), --b2 (support), --b3 (accent) */
